@@ -1,0 +1,3 @@
+-- TODO: tables from ROADMAP §6 (business, profiles, services, testimonials,
+-- team, gallery, form_submissions, seo_settings, faqs, before_afters, pages)
+-- plus indexes. Every table keeps business_id.

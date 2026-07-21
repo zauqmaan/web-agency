@@ -1,0 +1,3 @@
+-- TODO: RLS policies from ROADMAP §6.
+-- CRITICAL: form_submissions is public-INSERT only; reads are authenticated-only.
+-- Storage: images bucket must be public-read, authenticated-write.

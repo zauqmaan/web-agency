@@ -1,0 +1,49 @@
+export type SectionType =
+  | 'hero' | 'about' | 'services' | 'testimonials' | 'gallery' | 'team'
+  | 'cta' | 'map' | 'faq' | 'stats' | 'pricing' | 'process' | 'before-after'
+  | 'features' | 'contact'
+
+export interface BrandColors {
+  primary: string
+  secondary: string
+  accent: string
+  background: string
+  text: string
+}
+
+export interface TemplateConfig {
+  id: string
+  name: string
+  description: string
+  colors: BrandColors
+  fonts?: { heading: string; body: string }
+  pages: string[]
+  homeSections: { type: SectionType; variant: string; label?: string }[]
+  navigation: { label: string; href: string; highlight?: boolean }[]
+  editableSections: string[]
+  forms: {
+    contact: { fields: string[] }
+    booking: { enabled: boolean; label: string; fields: string[] }
+  }
+  seo: { title: string; description: string; keywords: string[] }
+  images: Record<string, string>
+  labels?: Record<string, string>
+}
+
+// TODO: replace the loose row types once src/lib/supabase/types.ts is generated.
+export interface SiteData {
+  business: Record<string, unknown> | null
+  services: unknown[]
+  testimonials: unknown[]
+  team: unknown[]
+  gallery: unknown[]
+  faqs: unknown[]
+}
+
+// The one signature every section component uses. No exceptions — CLAUDE.md §4.
+export interface SectionProps {
+  data: SiteData
+  colors: BrandColors
+  variant: string
+  label?: string
+}
