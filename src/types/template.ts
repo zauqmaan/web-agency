@@ -1,3 +1,13 @@
+import type {
+  Business,
+  Service,
+  Testimonial,
+  Team,
+  GalleryItem,
+  Faq,
+  BeforeAfter,
+} from './database'
+
 export type SectionType =
   | 'hero' | 'about' | 'services' | 'testimonials' | 'gallery' | 'team'
   | 'cta' | 'map' | 'faq' | 'stats' | 'pricing' | 'process' | 'before-after'
@@ -30,14 +40,19 @@ export interface TemplateConfig {
   labels?: Record<string, string>
 }
 
-// TODO: replace the loose row types once src/lib/supabase/types.ts is generated.
+/**
+ * Everything the public site needs for one render pass, as returned by
+ * getBusinessData() in src/lib/supabase/server.ts. Arrays are always arrays —
+ * a failed query yields [], never null and never a throw.
+ */
 export interface SiteData {
-  business: Record<string, unknown> | null
-  services: unknown[]
-  testimonials: unknown[]
-  team: unknown[]
-  gallery: unknown[]
-  faqs: unknown[]
+  business: Business | null
+  services: Service[]
+  testimonials: Testimonial[]
+  team: Team[]
+  gallery: GalleryItem[]
+  faqs: Faq[]
+  before_afters: BeforeAfter[]
 }
 
 // The one signature every section component uses. No exceptions — CLAUDE.md §4.

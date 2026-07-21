@@ -1,3 +1,209 @@
--- TODO: tables from ROADMAP §6 (business, profiles, services, testimonials,
--- team, gallery, form_submissions, seo_settings, faqs, before_afters, pages)
--- plus indexes. Every table keeps business_id.
+-- ============================================================================
+-- Business Website Template — schema
+-- ============================================================================
+-- Run order for a new client project:  schema.sql → triggers.sql → policies.sql
+--
+-- One deployment serves exactly ONE business (CLAUDE.md §1). business_id is
+-- kept on every table for isolation safety and so a future move to shared
+-- multi-tenancy would not require a schema rewrite.
+-- ============================================================================
+
+
+-- ============ BUSINESS ============
+CREATE TABLE business (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  name TEXT NOT NULL,
+  tagline TEXT,
+  description TEXT,
+  phone TEXT,
+  whatsapp TEXT,                                   -- essential in many markets
+  email TEXT,
+  address TEXT,
+  city TEXT,
+  state TEXT,
+  zip TEXT,
+  country TEXT,
+  timezone TEXT DEFAULT 'UTC',                     -- bookings need this
+  logo_url TEXT,
+  favicon_url TEXT,
+  primary_color TEXT,
+  secondary_color TEXT,
+  accent_color TEXT,
+  background_color TEXT,
+  text_color TEXT,
+  facebook_url TEXT,
+  instagram_url TEXT,
+  twitter_url TEXT,
+  linkedin_url TEXT,
+  youtube_url TEXT,
+  tiktok_url TEXT,
+  google_maps_embed TEXT,
+  latitude NUMERIC,                                -- for LocalBusiness JSON-LD
+  longitude NUMERIC,
+  working_hours JSONB DEFAULT '[]',
+  notification_email TEXT,                         -- where form emails go
+  template_id TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+-- working_hours shape:
+-- [{"day":"monday","open":"09:00","close":"22:00","closed":false}, ...]
+
+
+-- ============ PROFILES (links auth users to the business) ============
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  full_name TEXT,
+  role TEXT DEFAULT 'admin' CHECK (role IN ('admin','editor')),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ SERVICES ============
+CREATE TABLE services (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  description TEXT,
+  long_description TEXT,                           -- for the detail page
+  price TEXT,
+  price_numeric NUMERIC,
+  duration TEXT,
+  image_url TEXT,
+  category TEXT,                                   -- menu sections, practice areas
+  featured BOOLEAN DEFAULT FALSE,
+  is_published BOOLEAN DEFAULT TRUE,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (business_id, slug)                       -- scoped, not globally unique
+);
+
+
+-- ============ TESTIMONIALS ============
+CREATE TABLE testimonials (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  rating INTEGER DEFAULT 5 CHECK (rating BETWEEN 1 AND 5),
+  text TEXT NOT NULL,
+  image_url TEXT,
+  service TEXT,
+  featured BOOLEAN DEFAULT FALSE,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ TEAM ============
+CREATE TABLE team (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  role TEXT,
+  bio TEXT,
+  image_url TEXT,
+  email TEXT,
+  linkedin_url TEXT,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ GALLERY ============
+CREATE TABLE gallery (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  image_url TEXT NOT NULL,
+  alt_text TEXT,                                   -- required for SEO + a11y
+  category TEXT,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ FORM SUBMISSIONS ============
+CREATE TABLE form_submissions (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  form_type TEXT NOT NULL CHECK (form_type IN ('contact','booking')),
+  data JSONB NOT NULL,
+  is_read BOOLEAN DEFAULT FALSE,
+  is_spam BOOLEAN DEFAULT FALSE,
+  email_sent BOOLEAN DEFAULT FALSE,                -- know if a notification failed
+  ip_hash TEXT,                                    -- hashed, never a raw IP
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ SEO ============
+CREATE TABLE seo_settings (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE UNIQUE,
+  home_title TEXT,
+  home_description TEXT,
+  home_keywords TEXT[],
+  about_title TEXT,
+  about_description TEXT,
+  services_title TEXT,
+  services_description TEXT,
+  contact_title TEXT,
+  contact_description TEXT,
+  og_image_url TEXT,
+  google_site_verification TEXT,
+  google_analytics_id TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ FAQS ============
+CREATE TABLE faqs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ BEFORE / AFTERS ============
+CREATE TABLE before_afters (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  before_image_url TEXT NOT NULL,
+  after_image_url TEXT NOT NULL,
+  title TEXT,
+  description TEXT,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ PAGES ============
+CREATE TABLE pages (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  content JSONB DEFAULT '[]',
+  is_published BOOLEAN DEFAULT FALSE,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (business_id, slug)
+);
+
+
+-- ============ INDEXES ============
+CREATE INDEX idx_services_business      ON services(business_id, sort_order);
+CREATE INDEX idx_testimonials_business  ON testimonials(business_id, sort_order);
+CREATE INDEX idx_team_business          ON team(business_id, sort_order);
+CREATE INDEX idx_gallery_business       ON gallery(business_id, sort_order);
+CREATE INDEX idx_faqs_business          ON faqs(business_id, sort_order);
+CREATE INDEX idx_before_afters_business ON before_afters(business_id, sort_order);
+CREATE INDEX idx_submissions_business   ON form_submissions(business_id, created_at DESC);
+CREATE INDEX idx_submissions_unread     ON form_submissions(business_id, is_read);
