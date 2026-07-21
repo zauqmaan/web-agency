@@ -20,9 +20,9 @@ Five corrections were made to the original plan. They matter:
 
 | Layer | Choice | Notes |
 |---|---|---|
-| Framework | Next.js 14+ (App Router) | Server Components, Server Actions, Metadata API, ISR |
+| Framework | Next.js 16 (App Router) | Server Components, Server Actions, Metadata API, ISR. Async `params`/`cookies`/`headers`; Turbopack by default — see CLAUDE.md §7 |
 | Language | TypeScript | Basic types only — interfaces + props. No advanced generics needed |
-| Styling | TailwindCSS | With CSS-variable-driven brand colors (see §4) |
+| Styling | TailwindCSS v4 | CSS-first config — no `tailwind.config.ts`. CSS-variable-driven brand colors (see §4) |
 | Database | Supabase (Postgres) | Also Auth + Storage |
 | Email | Resend | Form notifications; requires verified sending domain |
 | Forms | React Hook Form + Zod | Validation both client and server side |
@@ -143,9 +143,11 @@ business-templates/
 │
 ├── public/images/placeholders/
 ├── .env.example                          # ADDED — names only, no secrets
-├── .env.local                            # gitignored
-└── tailwind.config.ts
+└── .env.local                            # gitignored
 ```
+
+**Tailwind v4 note:** there is no `tailwind.config.ts`. Theme tokens are declared in
+CSS via `@theme` in `src/app/globals.css` — see §4.
 
 **Note the change:** the site lives at the root (`/about`, `/services`) rather than under `/[template]/`. Each deployment is one business, so a template segment in the URL would hurt SEO and look unprofessional. `/preview/[template]` exists only for your own demos and is `noindex`.
 
@@ -166,21 +168,28 @@ const colors = {
 ```
 
 ```tsx
+// src/app/layout.tsx — resolved values injected per deployment
 <body style={{
-  '--color-primary': colors.primary,
-  '--color-secondary': colors.secondary,
-  '--color-accent': colors.accent,
+  '--brand-primary': colors.primary,
+  '--brand-secondary': colors.secondary,
+  '--brand-accent': colors.accent,
 } as React.CSSProperties}>
 ```
 
-```ts
-// tailwind.config.ts
-colors: {
-  primary: 'var(--color-primary)',
-  secondary: 'var(--color-secondary)',
-  accent: 'var(--color-accent)',
+```css
+/* src/app/globals.css — Tailwind v4 is configured in CSS, not JS */
+@import "tailwindcss";
+
+@theme inline {
+  --color-primary:   var(--brand-primary);
+  --color-secondary: var(--brand-secondary);
+  --color-accent:    var(--brand-accent);
 }
 ```
+
+Two namespaces on purpose: `--color-*` is Tailwind's token namespace, `--brand-*`
+holds the injected runtime values. Keeping them distinct avoids a self-referential
+variable.
 
 Then every component just uses `bg-primary`, `text-accent` etc. and re-themes instantly. **Requirement: always ensure text/background contrast meets WCAG AA** — the dashboard color picker should warn on poor contrast, or clients will make their own site unreadable.
 
