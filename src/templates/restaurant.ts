@@ -4,8 +4,14 @@ export const restaurantTemplate: TemplateConfig = {
   id: 'restaurant',
   name: 'Restaurant',
   description: 'Restaurants, cafes, and food businesses',
+  // primary was #D4A574 — a pale tan that failed WCAG AA twice over: 2.23:1
+  // under white button text, and 2.16:1 as link/ghost text on the cream
+  // background. Both are the same constraint (primary vs a near-white
+  // background), so no foreground-picking trick could have saved it — the
+  // colour itself had to darken. #8B5A2B keeps the warm caramel character at
+  // 5.84:1 and 5.67:1. See auditPalette() in src/lib/colors.ts.
   colors: {
-    primary: '#D4A574', secondary: '#2C1810', accent: '#8B4513',
+    primary: '#8B5A2B', secondary: '#2C1810', accent: '#8B4513',
     background: '#FFFBF5', text: '#1A1A1A',
   },
   fonts: { heading: 'Playfair Display', body: 'Inter' },
@@ -40,6 +46,8 @@ export const restaurantTemplate: TemplateConfig = {
     description: 'Experience exquisite cuisine...',
     keywords: ['restaurant', 'fine dining', 'food'],
   },
-  images: { hero: '/images/placeholders/restaurant-hero.jpg' },
+  // .png, not the .jpg this pointed at before — that file never existed on disk,
+  // so the hero silently fell through to its empty state.
+  images: { hero: '/images/placeholders/restaurant-hero.png' },
   labels: { services: 'Menu', team: 'Our Chefs' },
 }

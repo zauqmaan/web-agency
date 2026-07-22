@@ -6,6 +6,9 @@ import type {
   GalleryItem,
   Faq,
   BeforeAfter,
+  Stat,
+  ProcessStep,
+  Feature,
 } from './database'
 
 export type SectionType =
@@ -21,6 +24,14 @@ export interface BrandColors {
   text: string
 }
 
+/** One navigation entry. `highlight` renders it as the CTA button (Reserve,
+ *  Book Now, Get a Quote) rather than a plain link. */
+export interface NavItem {
+  label: string
+  href: string
+  highlight?: boolean
+}
+
 export interface TemplateConfig {
   id: string
   name: string
@@ -29,7 +40,7 @@ export interface TemplateConfig {
   fonts?: { heading: string; body: string }
   pages: string[]
   homeSections: { type: SectionType; variant: string; label?: string }[]
-  navigation: { label: string; href: string; highlight?: boolean }[]
+  navigation: NavItem[]
   editableSections: string[]
   forms: {
     contact: { fields: string[] }
@@ -53,6 +64,9 @@ export interface SiteData {
   gallery: GalleryItem[]
   faqs: Faq[]
   before_afters: BeforeAfter[]
+  stats: Stat[]
+  process_steps: ProcessStep[]
+  features: Feature[]
 }
 
 // The one signature every section component uses. No exceptions — CLAUDE.md §4.
@@ -61,4 +75,15 @@ export interface SectionProps {
   colors: BrandColors
   variant: string
   label?: string
+  /**
+   * The active template's `images` map, forwarded by the renderer.
+   *
+   * Sections need the template's default artwork (Hero's images.hero above all)
+   * and `data` only carries database rows. Every section still receives the
+   * identical prop shape, which is what CLAUDE.md §4's uniformity rule is
+   * protecting — this is one more field on that shape, not a per-section prop.
+   *
+   * Database values win over these; see Hero for the resolution order.
+   */
+  images?: Record<string, string>
 }
