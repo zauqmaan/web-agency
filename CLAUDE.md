@@ -93,9 +93,12 @@ There is **no `tailwind.config.ts`** — Tailwind v4 is configured in CSS. See �
 
 ## 4. CORE PATTERNS
 
-**Every section component takes `{ data, colors, variant, label }`.** No exceptions —
-this uniformity is what makes new templates cheap. A template asks for a section type
-and a variant string; the renderer looks up the component and passes the same four props.
+**Every section component takes `{ data, colors, variant, label, images }`.** No
+exceptions — this uniformity is what makes new templates cheap. `images` is the active
+template's `images` map (e.g. `images.hero`), forwarded so a section can fall back to
+template artwork when the database has none; `label` and `images` are optional. A
+template asks for a section type and a variant string; the renderer looks up the
+component and passes the same props to every one.
 
 ```tsx
 const sectionComponents: Record<SectionType, React.ComponentType<SectionProps>> = {
@@ -105,7 +108,8 @@ const sectionComponents: Record<SectionType, React.ComponentType<SectionProps>> 
 {template.homeSections.map((s, i) => {
   const Component = sectionComponents[s.type]
   if (!Component) return null            // never crash on a bad config
-  return <Component key={i} data={data} colors={colors} variant={s.variant} label={s.label} />
+  return <Component key={i} data={data} colors={colors} variant={s.variant}
+                    label={s.label} images={template.images} />
 })}
 ```
 
@@ -199,6 +203,12 @@ Also worth holding onto:
 
 - Public forms are attacked within weeks. Honeypot + server-side rate limit (hashed
   IPs, never raw) + time trap + server Zod. See ROADMAP §7.
+- The rate limiter in `src/lib/rate-limit.ts` is **in-memory, so per-instance**. On
+  Vercel's serverless runtime each lambda has its own map and cold starts wipe it, so
+  the count does **not** hold across instances — treat it as one cheap layer among the
+  four above, not a hard guarantee. `submitForm` already writes `ip_hash` (salted
+  SHA-256) on every row; the upgrade path, if spam becomes a real production problem, is
+  a DB-backed limit keyed on that `ip_hash` (or Turnstile), which holds across instances.
 - Never trust a notification address sent from the client — read it from the database.
 - Email failure must not break a form: save to the DB first, mark `email_sent = false`
   on failure, surface it in the dashboard.
