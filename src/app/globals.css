@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
+/* Runtime brand values (CLAUDE.md §5).
+ *
+ * These are DEFAULTS ONLY — a safe, WCAG-AA-passing neutral palette so the app
+ * renders correctly before the theming layer exists. src/app/layout.tsx
+ * overrides them per deployment with database-first, template-fallback values
+ * injected as inline style on <body>.
+ *
+ * Kept in a separate --brand-* namespace from Tailwind's --color-* token
+ * namespace below so nothing ever self-references. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand-primary: #1d4ed8;
+  --brand-secondary: #0f172a;
+  --brand-accent: #b45309;
+  --brand-background: #ffffff;
+  --brand-text: #171717;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-primary: var(--brand-primary);
+  --color-secondary: var(--brand-secondary);
+  --color-accent: var(--brand-accent);
+  --color-background: var(--brand-background);
+  --color-text: var(--brand-text);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* No prefers-color-scheme override. Brand colours come from the database and
+ * a client's palette is not automatically invertible — a dark-mode body under
+ * a light brand background produces unreadable pages. Dark mode, if it is ever
+ * wanted, has to be a per-template decision, not a media query. */
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--brand-background);
+  color: var(--brand-text);
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
