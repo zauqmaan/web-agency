@@ -235,6 +235,15 @@ INSERT INTO faqs (business_id, question, answer, sort_order) VALUES
    5);
 
 
+-- ============ STATS ============
+-- Requires migration 0002 (or a schema.sql from that point on).
+INSERT INTO stats (business_id, label, value, prefix, suffix, sort_order) VALUES
+  ('b1a7c3d0-0000-4000-8000-000000000001', 'Covers served',  128000, NULL, '+',  1),
+  ('b1a7c3d0-0000-4000-8000-000000000001', 'Average rating',    4.9, NULL, '/5', 2),
+  ('b1a7c3d0-0000-4000-8000-000000000001', 'Years on Hanover Street', 27, NULL, NULL, 3),
+  ('b1a7c3d0-0000-4000-8000-000000000001', 'Set menu from',      45, '$', NULL, 4);
+
+
 -- ============ SEO SETTINGS ============
 INSERT INTO seo_settings (
   business_id,

@@ -1,5 +1,7 @@
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
+import { createClient as createSupabaseClient } from '@supabase/supabase-js'
+import type { BusinessBranding } from '@/lib/colors'
 import type { SiteData } from '@/types/template'
 import type {
   Business,
@@ -9,6 +11,9 @@ import type {
   GalleryItem,
   Faq,
   BeforeAfter,
+  Stat,
+  ProcessStep,
+  Feature,
 } from '@/types/database'
 
 /**
@@ -53,6 +58,56 @@ export async function createClient() {
       },
     },
   })
+}
+
+/**
+ * Fetch the brand colours for this deployment, for the root layout.
+ *
+ * A separate, cookie-less read on purpose. createClient() above calls cookies(),
+ * which opts every route into dynamic rendering — and the root layout runs on
+ * every route. Reading colours without touching cookies keeps the public pages
+ * statically prerendered, which is what the Lighthouse ≥90 bar in CLAUDE.md §8
+ * depends on. The trade-off is that a colour change reaches the site through
+ * revalidatePath('/', 'layout') from the dashboard, not on the next request.
+ *
+ * Never throws. Missing env vars or a failed query resolve to null, and
+ * resolveColors() falls back to the template palette — a misconfigured or
+ * briefly unreachable Supabase must not take down every page of the site.
+ */
+export async function getBusinessBranding(): Promise<BusinessBranding | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+  if (!url || !key) {
+    console.warn(
+      '[getBusinessBranding] Supabase env vars missing — falling back to template colours.'
+    )
+    return null
+  }
+
+  try {
+    // No cookies and no session: brand colours are public data, readable with
+    // the publishable key under the public-read RLS policy on `business`.
+    const supabase = createSupabaseClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+
+    const { data, error } = await supabase
+      .from('business')
+      .select('primary_color, secondary_color, accent_color, background_color, text_color')
+      .limit(1)
+      .maybeSingle<BusinessBranding>()
+
+    if (error) {
+      console.error('[getBusinessBranding] query failed:', error.message)
+      return null
+    }
+
+    return data ?? null
+  } catch (err) {
+    console.error('[getBusinessBranding] threw:', err)
+    return null
+  }
 }
 
 /** Minimal shape of an awaited PostgREST query, enough to guard on. */
@@ -109,7 +164,18 @@ export async function getBusinessData(): Promise<SiteData> {
   const supabase = await createClient()
   const bySortOrder = { ascending: true } as const
 
-  const [business, services, testimonials, team, gallery, faqs, before_afters] =
+  const [
+    business,
+    services,
+    testimonials,
+    team,
+    gallery,
+    faqs,
+    before_afters,
+    stats,
+    process_steps,
+    features,
+  ] =
     await Promise.all([
       safeOne<Business>(
         supabase.from('business').select('*').limit(1).maybeSingle(),
@@ -139,7 +205,30 @@ export async function getBusinessData(): Promise<SiteData> {
         supabase.from('before_afters').select('*').order('sort_order', bySortOrder),
         'before_afters'
       ),
+      safeList<Stat>(
+        supabase.from('stats').select('*').order('sort_order', bySortOrder),
+        'stats'
+      ),
+      safeList<ProcessStep>(
+        supabase.from('process_steps').select('*').order('sort_order', bySortOrder),
+        'process_steps'
+      ),
+      safeList<Feature>(
+        supabase.from('features').select('*').order('sort_order', bySortOrder),
+        'features'
+      ),
     ])
 
-  return { business, services, testimonials, team, gallery, faqs, before_afters }
+  return {
+    business,
+    services,
+    testimonials,
+    team,
+    gallery,
+    faqs,
+    before_afters,
+    stats,
+    process_steps,
+    features,
+  }
 }

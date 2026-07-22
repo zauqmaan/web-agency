@@ -32,6 +32,10 @@ export interface Business {
   timezone: string | null
   logo_url: string | null
   favicon_url: string | null
+  hero_image_url: string | null
+  hero_image_alt: string | null
+  about_image_url: string | null
+  about_image_alt: string | null
   primary_color: string | null
   secondary_color: string | null
   accent_color: string | null
@@ -163,6 +167,40 @@ export interface BeforeAfter {
   after_image_url: string
   title: string | null
   description: string | null
+  sort_order: number | null
+  created_at: string | null
+}
+
+export interface Stat {
+  id: string
+  business_id: string | null
+  label: string
+  /** NUMERIC in Postgres — the count-up animation interpolates it, so anything
+   *  non-numeric around the figure belongs in prefix/suffix. */
+  value: number
+  prefix: string | null
+  suffix: string | null
+  sort_order: number | null
+  created_at: string | null
+}
+
+export interface ProcessStep {
+  id: string
+  business_id: string | null
+  title: string
+  description: string | null
+  sort_order: number | null
+  created_at: string | null
+}
+
+export interface Feature {
+  id: string
+  business_id: string | null
+  title: string
+  description: string | null
+  /** Name from the curated allowlist in FeaturesList.tsx, not an arbitrary
+   *  lucide export. Unknown values fall back to a check mark. */
+  icon: string | null
   sort_order: number | null
   created_at: string | null
 }

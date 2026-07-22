@@ -23,6 +23,9 @@ ALTER TABLE team              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE gallery           ENABLE ROW LEVEL SECURITY;
 ALTER TABLE faqs              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE before_afters     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE stats             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE process_steps     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE features          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seo_settings      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pages             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE form_submissions  ENABLE ROW LEVEL SECURITY;
@@ -51,6 +54,15 @@ CREATE POLICY "public read faqs" ON faqs
   FOR SELECT USING (true);
 
 CREATE POLICY "public read before_afters" ON before_afters
+  FOR SELECT USING (true);
+
+CREATE POLICY "public read stats" ON stats
+  FOR SELECT USING (true);
+
+CREATE POLICY "public read process_steps" ON process_steps
+  FOR SELECT USING (true);
+
+CREATE POLICY "public read features" ON features
   FOR SELECT USING (true);
 
 CREATE POLICY "public read seo_settings" ON seo_settings
@@ -100,6 +112,15 @@ CREATE POLICY "auth all faqs" ON faqs FOR ALL
   USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 CREATE POLICY "auth all before_afters" ON before_afters FOR ALL
+  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "auth all stats" ON stats FOR ALL
+  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "auth all process_steps" ON process_steps FOR ALL
+  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "auth all features" ON features FOR ALL
   USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 CREATE POLICY "auth all seo_settings" ON seo_settings FOR ALL

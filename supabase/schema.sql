@@ -26,6 +26,10 @@ CREATE TABLE business (
   timezone TEXT DEFAULT 'UTC',                     -- bookings need this
   logo_url TEXT,
   favicon_url TEXT,
+  hero_image_url TEXT,                             -- overrides the template's images.hero
+  hero_image_alt TEXT,                             -- NULL = decorative, renders alt=""
+  about_image_url TEXT,                            -- overrides the template's images.about
+  about_image_alt TEXT,
   primary_color TEXT,
   secondary_color TEXT,
   accent_color TEXT,
@@ -165,6 +169,45 @@ CREATE TABLE faqs (
   business_id UUID REFERENCES business(id) ON DELETE CASCADE,
   question TEXT NOT NULL,
   answer TEXT NOT NULL,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ STATS ============
+-- The numbers in a "500+ happy customers" band. Per-business marketing claims,
+-- not derivable from row counts.
+CREATE TABLE stats (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  value NUMERIC NOT NULL,                          -- NUMERIC so count-up can interpolate it
+  prefix TEXT,                                     -- '£', '$'
+  suffix TEXT,                                     -- '+', '%', 'k'
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ PROCESS STEPS ============
+-- "How it works": 1. Get in touch  2. We visit  3. You approve the quote
+CREATE TABLE process_steps (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ FEATURES ============
+CREATE TABLE features (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT,
+  icon TEXT,                                       -- curated allowlist, see FeaturesList.tsx
   sort_order INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
