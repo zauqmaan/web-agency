@@ -24,8 +24,12 @@
   --color-background: var(--brand-background);
   --color-text: var(--brand-text);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Template fonts, injected per deployment as --font-body / --font-heading on
+   * <html> in src/app/layout.tsx (see src/lib/fonts.ts). --font-sans is the
+   * default body face; --font-heading backs the `font-heading` utility that
+   * section headings opt into. */
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
 }
 
 /* No prefers-color-scheme override. Brand colours come from the database and
@@ -35,5 +39,5 @@
 body {
   background: var(--brand-background);
   color: var(--brand-text);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
 }

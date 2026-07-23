@@ -14,6 +14,7 @@ import type {
   Stat,
   ProcessStep,
   Feature,
+  SeoSettings,
 } from '@/types/database'
 
 /**
@@ -107,6 +108,147 @@ export async function getBusinessBranding(): Promise<BusinessBranding | null> {
   } catch (err) {
     console.error('[getBusinessBranding] threw:', err)
     return null
+  }
+}
+
+/**
+ * A cookie-less anon client for public reads that must not opt a route into
+ * dynamic rendering. Same reasoning as getBusinessBranding(): touching cookies()
+ * makes every consumer dynamic, and the site shell (Header/Footer, metadata) has
+ * to stay statically prerenderable for the Lighthouse bar in CLAUDE.md §8.
+ *
+ * Returns null — rather than throwing — when env vars are missing, so a
+ * misconfigured deployment degrades to an empty shell instead of a 500.
+ */
+function createPublicClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+  if (!url || !key) return null
+
+  return createSupabaseClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+}
+
+/**
+ * Fetch the full business row for the site shell (Header logo/nav, Footer
+ * contact/socials/hours), cookie-less so the (site) layout stays static.
+ *
+ * Never throws: missing env vars or a failed query resolve to null, and the
+ * shell renders its no-business fallback rather than taking the site down.
+ */
+export async function getBusinessProfile(): Promise<Business | null> {
+  const supabase = createPublicClient()
+  if (!supabase) {
+    console.warn('[getBusinessProfile] Supabase env vars missing — rendering empty shell.')
+    return null
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('business')
+      .select('*')
+      .limit(1)
+      .maybeSingle<Business>()
+
+    if (error) {
+      console.error('[getBusinessProfile] query failed:', error.message)
+      return null
+    }
+
+    return data ?? null
+  } catch (err) {
+    console.error('[getBusinessProfile] threw:', err)
+    return null
+  }
+}
+
+/**
+ * Fetch the SEO settings row for generateMetadata, cookie-less so pages that
+ * only read metadata stay static. Never throws; null falls back to template
+ * SEO defaults in buildHomeMetadata().
+ */
+export async function getSeoSettings(): Promise<SeoSettings | null> {
+  const supabase = createPublicClient()
+  if (!supabase) return null
+
+  try {
+    const { data, error } = await supabase
+      .from('seo_settings')
+      .select('*')
+      .limit(1)
+      .maybeSingle<SeoSettings>()
+
+    if (error) {
+      console.error('[getSeoSettings] query failed:', error.message)
+      return null
+    }
+
+    return data ?? null
+  } catch (err) {
+    console.error('[getSeoSettings] threw:', err)
+    return null
+  }
+}
+
+/**
+ * Published service slugs, for generateStaticParams on /services/[slug].
+ *
+ * Cookie-less by necessity: generateStaticParams runs at build time with no
+ * request, so cookies() would throw — createPublicClient() reads with the anon
+ * key, under whose RLS only published rows are visible, which is exactly the set
+ * that should be pre-rendered. Never throws; [] on any failure just means those
+ * paths render on demand instead of being pre-generated.
+ */
+export async function getPublishedServiceSlugs(): Promise<string[]> {
+  const supabase = createPublicClient()
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('services')
+      .select('slug')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getPublishedServiceSlugs] query failed:', error.message)
+      return []
+    }
+
+    return (data ?? []).map((row: { slug: string }) => row.slug)
+  } catch (err) {
+    console.error('[getPublishedServiceSlugs] threw:', err)
+    return []
+  }
+}
+
+/**
+ * Every service row for the dashboard list, regardless of is_published — an
+ * editor manages drafts too. Authenticated (cookie-aware) client; the caller
+ * is always a protected dashboard route that has already required a session.
+ *
+ * Never throws: a failed query resolves to [], and the dashboard renders its
+ * empty-list state rather than crashing the page.
+ */
+export async function getAllServices(): Promise<Service[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('services')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllServices] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllServices] threw:', err)
+    return []
   }
 }
 

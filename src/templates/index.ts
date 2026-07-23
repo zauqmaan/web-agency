@@ -1,4 +1,4 @@
-import type { TemplateConfig } from '@/types/template'
+import type { SectionType, TemplateConfig } from '@/types/template'
 import { restaurantTemplate } from './restaurant'
 
 // Register each template here as it is built out.
@@ -8,6 +8,17 @@ export const templates: Record<string, TemplateConfig> = {
 
 /** Every template id this build knows how to render. */
 export const KNOWN_TEMPLATE_IDS = Object.keys(templates)
+
+/**
+ * Look up a template by id without the deploy-time semantics of
+ * getActiveTemplate(). Returns undefined for an unknown id rather than throwing —
+ * for callers that have an id in hand (e.g. the /preview/[template] demos or the
+ * dashboard) and want to branch on "not found" themselves. Public rendering must
+ * use getActiveTemplate(); see CLAUDE.md §1.
+ */
+export function getTemplate(id: string): TemplateConfig | undefined {
+  return templates[id]
+}
 
 /**
  * Resolve the template this deployment renders, from NEXT_PUBLIC_TEMPLATE_ID.
@@ -32,6 +43,34 @@ export function getActiveTemplate(): TemplateConfig {
     )
   }
   return template
+}
+
+/**
+ * Whether a public route is enabled for the active template. The content pages
+ * (about, services, gallery, contact, booking) gate on this and call notFound()
+ * when their key is absent, so a template that omits a page 404s it rather than
+ * shipping a half-built route (CLAUDE.md §4). Keys are the canonical route
+ * segments — the same word the folder under src/app/(site)/ uses — and any
+ * display renaming (e.g. "Menu" for a restaurant) is handled separately by
+ * `labels`, never here. Privacy and terms are universal legal pages and are
+ * deliberately not gated on this.
+ */
+export function isPageEnabled(template: TemplateConfig, page: string): boolean {
+  return template.pages.includes(page)
+}
+
+/**
+ * The variant the template picked for `type` on its home page, so a standalone
+ * page rendering the same section matches the home look (a restaurant's
+ * /services stays the `menu-grid` its homepage uses). Falls back when the
+ * template has no home section of that type.
+ */
+export function sectionVariant(
+  template: TemplateConfig,
+  type: SectionType,
+  fallback: string
+): string {
+  return template.homeSections.find((section) => section.type === type)?.variant ?? fallback
 }
 
 /**

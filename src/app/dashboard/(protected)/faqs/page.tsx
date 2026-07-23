@@ -1,4 +1,4 @@
 // TODO: implement. Mutations go through Server Actions + revalidatePath.
 export default function DashboardFaqsPage() {
-  return <main><h1>Faqs</h1></main>
+  return <h1 className="text-2xl font-semibold text-slate-900">FAQs</h1>
 }

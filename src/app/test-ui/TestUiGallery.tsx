@@ -18,6 +18,8 @@ import Gallery from '@/components/sections/Gallery'
 import MapSection, { extractMapEmbedUrl } from '@/components/sections/MapSection'
 import TeamGrid from '@/components/sections/TeamGrid'
 import Hero from '@/components/sections/Hero'
+import ImageUpload, { type ImageUploadValue } from '@/components/dashboard/ImageUpload'
+import SortableList from '@/components/dashboard/SortableList'
 import ServiceDetail from '@/components/sections/ServiceDetail'
 import ServicesGrid from '@/components/sections/ServicesGrid'
 import StatsSection from '@/components/sections/StatsSection'
@@ -546,6 +548,90 @@ function brandStyle(colors: BrandColors): React.CSSProperties {
     '--brand-background': colors.background,
     '--brand-text': colors.text,
   } as React.CSSProperties
+}
+
+// TEMPORARY — remove once the Services CRUD page (6.5) wires ImageUpload and
+// SortableList into a real form. See src/components/dashboard/ImageUpload.tsx
+// and SortableList.tsx.
+interface DemoSortableItem {
+  id: string
+  title: string
+}
+
+const initialDemoItems: DemoSortableItem[] = [
+  { id: 'd1', title: 'Sourdough focaccia' },
+  { id: 'd2', title: 'Tagliatelle al ragù' },
+  { id: 'd3', title: 'Cacio e pepe' },
+  { id: 'd4', title: 'Bistecca alla fiorentina' },
+]
+
+/** Neutral (slate) styling on purpose — mirrors src/app/dashboard/(protected),
+ *  which never uses the brand tokens the rest of this page is built to show off. */
+function DashboardComponentsPreview() {
+  const [imageValue, setImageValue] = useState<ImageUploadValue | null>(null)
+  const [items, setItems] = useState(initialDemoItems)
+  const [lastOrder, setLastOrder] = useState<string[] | null>(null)
+
+  async function handleReorder(orderedIds: string[]) {
+    // No real table backs this demo — persistence is mocked with a short
+    // delay so the "saving" state is visible before the list settles.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    setItems((current) =>
+      orderedIds
+        .map((id) => current.find((item) => item.id === id))
+        .filter((item): item is DemoSortableItem => Boolean(item))
+    )
+    setLastOrder(orderedIds)
+  }
+
+  return (
+    <section className="mb-12 rounded-xl border border-slate-300 bg-slate-50 p-6">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h2 className="text-xl font-bold text-slate-900">Dashboard components (temporary)</h2>
+        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
+          remove after Services CRUD (6.5) wires these in
+        </span>
+      </div>
+      <p className="mb-6 max-w-3xl text-sm text-slate-600">
+        Neutral admin styling on purpose — the dashboard never uses the brand columns below.
+        ImageUpload needs an authenticated session to actually reach Storage: sign in at{' '}
+        <code className="font-mono">/dashboard/login</code> in this browser first, then come back
+        here — the session cookie is shared across the whole site.
+      </p>
+
+      <div className="grid gap-8 lg:grid-cols-2">
+        <div>
+          <p className="mb-3 font-mono text-xs tracking-wide text-slate-500 uppercase">
+            ImageUpload
+          </p>
+          <ImageUpload
+            entityType="test-ui-demo"
+            value={imageValue}
+            onChange={setImageValue}
+            label="Demo image"
+          />
+          <p className="mt-3 text-xs text-slate-500">
+            Committed value: {imageValue ? imageValue.url : 'null'}
+          </p>
+        </div>
+
+        <div>
+          <p className="mb-3 font-mono text-xs tracking-wide text-slate-500 uppercase">
+            SortableList
+          </p>
+          <SortableList
+            items={items}
+            renderItem={(item) => <span className="text-sm text-slate-800">{item.title}</span>}
+            onReorder={handleReorder}
+          />
+          <p className="mt-3 text-xs text-slate-500">
+            Last persisted order:{' '}
+            {lastOrder ? lastOrder.join(', ') : '(none yet — drag a row, or use the arrows)'}
+          </p>
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -1331,6 +1417,10 @@ export default function TestUiGallery() {
         <code className="font-mono">&lt;body&gt;</code> per deployment. No component knows a
         theme exists.
       </p>
+
+      <div className="mt-8">
+        <DashboardComponentsPreview />
+      </div>
 
       <div className="mt-4 max-w-3xl rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
         <strong>Known exception:</strong> <code className="font-mono">Modal</code> renders

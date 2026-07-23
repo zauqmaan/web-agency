@@ -9,6 +9,7 @@
 //
 // Written against Zod v4 (z.email(), z.flattenError(), .pipe()).
 import { z } from 'zod'
+import { isValidHexColor } from '@/lib/colors'
 import type { TemplateConfig } from '@/types/template'
 
 /**
@@ -79,13 +80,192 @@ export function buildBookingSchema(template: TemplateConfig) {
   return buildSchema(template.forms.booking.fields)
 }
 
-/** Flatten a ZodError into `{ field: firstMessage }` for the form to render. */
+/** Turn a ZodError into `{ 'dotted.path': firstMessage }`, keyed by
+ *  issue.path.join('.') rather than z.flattenError() — flattenError only
+ *  captures depth-1 keys, so a nested error (e.g. working_hours.2.open) would
+ *  otherwise disappear instead of landing on the field it's about. A flat
+ *  schema (contact/booking/login) still gets a single-segment path, so this
+ *  is a superset of the old behaviour, not a change for existing callers. */
 export function toFieldErrors(error: z.ZodError): Record<string, string> {
-  const { fieldErrors } = z.flattenError(error)
   const result: Record<string, string> = {}
-  for (const [field, messages] of Object.entries(fieldErrors)) {
-    const list = messages as string[] | undefined
-    if (list && list.length > 0) result[field] = list[0]
+  for (const issue of error.issues) {
+    const path = issue.path.join('.')
+    if (path && !(path in result)) result[path] = issue.message
   }
   return result
 }
+
+/** Dashboard login. Standalone — unrelated to the template field registry above. */
+export const loginSchema = z.object({
+  email: z.string().trim().pipe(z.email('Please enter a valid email address.')),
+  password: z.string().min(1, 'Please enter your password.'),
+})
+
+/* ── Dashboard: business details & settings ──────────────────────────────
+ * Both edit the same single `business` row (CLAUDE.md §1: one row per
+ * deployment), just different column subsets — split across two forms
+ * because that's how /dashboard/business and /dashboard/settings are split. */
+
+/** Optional field that must still be a valid email when it isn't empty —
+ *  distinct from the public forms' `email`, which is always required. */
+function optionalEmailField(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .refine((v) => v === '' || z.email().safeParse(v).success, 'Please enter a valid email address.')
+}
+
+function optionalUrl(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .refine((v) => v === '' || z.url().safeParse(v).success, 'Please enter a valid URL.')
+}
+
+/** Absolute URL, or a root-relative path (a single leading slash) — the shape
+ *  every image field can legitimately hold: an uploaded Supabase Storage URL,
+ *  or one of the bundled /images/placeholders/* seed images. z.url() alone
+ *  rejects the latter (it requires a scheme), which is exactly why editing a
+ *  seeded service or the seeded logo without replacing the image used to fail
+ *  validation silently. Distinct from optionalUrl(), which social links use
+ *  and which should stay absolute-only — a "/somepath" is never a real
+ *  Facebook/Instagram/etc. URL. */
+function optionalImagePath(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .refine((v) => {
+      if (v === '') return true
+      if (v.startsWith('/') && !v.startsWith('//')) return true
+      return z.url().safeParse(v).success
+    }, 'Please enter a valid image URL.')
+}
+
+function optionalHexColor() {
+  return z
+    .string()
+    .trim()
+    .refine((v) => v === '' || isValidHexColor(v), 'Enter a valid hex colour, e.g. #1D4ED8.')
+}
+
+/** Real IANA zone names where the runtime supports listing them; an empty
+ *  array (very old runtimes only) makes the refine below a no-op rather than
+ *  rejecting every timezone. */
+export const IANA_TIMEZONES: string[] =
+  typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+
+export const WORKING_DAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const
+export type WorkingDay = (typeof WORKING_DAYS)[number]
+
+/** open/close stay plain strings here ('' when empty — what a native
+ *  <input type="time"> emits) rather than transforming to the WorkingHours
+ *  row's `string | null`: a schema-level .transform() makes zodResolver's
+ *  input and output types diverge, which useForm's single type parameter
+ *  can't express. The '' -> null conversion happens in updateBusinessDetails
+ *  instead, right before the DB write. */
+const workingHourSchema = z
+  .object({
+    day: z.enum(WORKING_DAYS),
+    open: z.string().trim(),
+    close: z.string().trim(),
+    closed: z.boolean(),
+  })
+  .refine((hours) => hours.closed || (TIME_RE.test(hours.open) && TIME_RE.test(hours.close)), {
+    message: 'Set both an opening and closing time, or mark the day closed.',
+    path: ['open'],
+  })
+
+export const businessDetailsSchema = z.object({
+  name: z.string().trim().min(1, 'Business name is required.').max(200),
+  tagline: optionalText(200),
+  description: optionalText(4000),
+  phone: optionalText(40),
+  whatsapp: optionalText(40),
+  email: optionalEmailField(200),
+  address: optionalText(200),
+  city: optionalText(100),
+  state: optionalText(100),
+  zip: optionalText(20),
+  country: optionalText(100),
+  timezone: z
+    .string()
+    .trim()
+    .min(1, 'Please choose a timezone.')
+    .refine(
+      (v) => IANA_TIMEZONES.length === 0 || IANA_TIMEZONES.includes(v),
+      'Please choose a valid timezone.'
+    ),
+  google_maps_embed: optionalText(4000),
+  notification_email: optionalEmailField(200),
+  working_hours: z
+    .array(workingHourSchema)
+    .length(7, 'All seven days are required.')
+    .refine(
+      (rows) => WORKING_DAYS.every((day, i) => rows[i]?.day === day),
+      'Days must be in order, Monday through Sunday.'
+    ),
+})
+
+export const businessSettingsSchema = z.object({
+  logo_url: optionalImagePath(1000),
+  favicon_url: optionalImagePath(1000),
+  primary_color: optionalHexColor(),
+  secondary_color: optionalHexColor(),
+  accent_color: optionalHexColor(),
+  background_color: optionalHexColor(),
+  text_color: optionalHexColor(),
+  facebook_url: optionalUrl(300),
+  instagram_url: optionalUrl(300),
+  twitter_url: optionalUrl(300),
+  linkedin_url: optionalUrl(300),
+  youtube_url: optionalUrl(300),
+  tiktok_url: optionalUrl(300),
+})
+
+/* ── Dashboard: services ──────────────────────────────────────────────── */
+
+/** Kept as plain text in the form, like working_hours' open/close above —
+ *  the '' -> null / Number() conversion happens in the Server Action, right
+ *  before the DB write, so zodResolver's input and output types don't diverge. */
+function optionalNumericText(max = 20) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .refine(
+      (v) => v === '' || (!Number.isNaN(Number(v)) && Number(v) >= 0),
+      'Enter a valid non-negative number.'
+    )
+}
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+export const serviceSchema = z.object({
+  title: z.string().trim().min(1, 'Title is required.').max(200),
+  slug: z
+    .string()
+    .trim()
+    .min(1, 'Slug is required.')
+    .max(200)
+    .regex(SLUG_RE, 'Use lowercase letters, numbers and hyphens only.'),
+  description: optionalText(500),
+  long_description: optionalText(4000),
+  price: optionalText(100),
+  price_numeric: optionalNumericText(),
+  duration: optionalText(100),
+  category: optionalText(100),
+  image_url: optionalImagePath(1000),
+  featured: z.boolean(),
+  is_published: z.boolean(),
+})

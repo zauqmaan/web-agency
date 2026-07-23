@@ -15,7 +15,11 @@ export const restaurantTemplate: TemplateConfig = {
     background: '#FFFBF5', text: '#1A1A1A',
   },
   fonts: { heading: 'Playfair Display', body: 'Inter' },
-  pages: ['home', 'about', 'menu', 'gallery', 'contact', 'booking'],
+  // Canonical route-segment keys — the public gate (isPageEnabled) matches these
+  // against the folders under src/app/(site)/. The "Menu" wording a restaurant
+  // wants is display-only and comes from `labels.services` below, so the key
+  // stays 'services' even though the nav reads "Menu".
+  pages: ['home', 'about', 'services', 'gallery', 'contact', 'booking'],
   homeSections: [
     { type: 'hero',         variant: 'full-image-overlay' },
     { type: 'about',        variant: 'split-image-text' },
