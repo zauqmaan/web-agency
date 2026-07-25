@@ -28,7 +28,24 @@ const FIELD_LABELS: Record<string, string> = {
   guests: 'Number of guests',
   service: 'Service',
   stylist: 'Team member',
+  case_type: 'Case Type',
+  project_type: 'Project Type',
+  budget_range: 'Budget Range',
 }
+
+/** Fields whose select options come from the business's own services —
+ *  the right source whenever a template's "services" are really something
+ *  else by another name (a law firm's practice areas, a contractor's
+ *  project types). Kept distinct from `stylist`, which sources from `team`. */
+const SERVICE_BACKED_FIELDS = new Set(['service', 'case_type', 'project_type'])
+
+/** Fixed, business-independent — no table backs a budget range. */
+const BUDGET_RANGES: SelectOption[] = [
+  { value: 'under-15k', label: 'Under $15,000' },
+  { value: '15k-50k', label: '$15,000 – $50,000' },
+  { value: '50k-150k', label: '$50,000 – $150,000' },
+  { value: '150k-plus', label: '$150,000+' },
+]
 const INPUT_TYPES: Record<string, string> = { email: 'email', phone: 'tel' }
 const AUTOCOMPLETE: Record<string, string> = { name: 'name', email: 'email', phone: 'tel' }
 const REQUIRED_FIELDS = new Set(['name', 'email', 'message', 'date', 'time', 'guests'])
@@ -91,8 +108,9 @@ interface FieldControlProps {
   registration: UseFormRegisterReturn
   error?: string
   disabled?: boolean
-  /** Only read for the `service`/`stylist` selects, which offer the business's
-   *  own services / team as options. */
+  /** Only read for the service-backed selects (`service`, `case_type`,
+   *  `project_type`) and `stylist`, which offer the business's own services
+   *  / team as options. `budget_range`'s options are fixed and ignore this. */
   data: SiteData
 }
 
@@ -162,11 +180,30 @@ export function FieldControl({ field, registration, error, disabled, data }: Fie
     )
   }
 
-  if (field === 'service' || field === 'stylist') {
+  if (field === 'budget_range') {
+    return (
+      <Select
+        options={BUDGET_RANGES}
+        placeholder="Choose a budget range"
+        label={label}
+        required={required}
+        error={error}
+        disabled={disabled}
+        {...registration}
+      />
+    )
+  }
+
+  if (field === 'stylist' || SERVICE_BACKED_FIELDS.has(field)) {
+    // SERVICE_BACKED_FIELDS all reuse the services table — for a template
+    // whose "services" are really something else by another name (a law
+    // firm's practice areas, a contractor's project types), the same
+    // options list is the right one to offer. stylist is the one exception,
+    // sourced from team instead.
     const options: SelectOption[] =
-      field === 'service'
-        ? data.services.filter((s) => s.title).map((s) => ({ value: s.title, label: s.title }))
-        : data.team.filter((t) => t.name).map((t) => ({ value: t.name, label: t.name }))
+      field === 'stylist'
+        ? data.team.filter((t) => t.name).map((t) => ({ value: t.name, label: t.name }))
+        : data.services.filter((s) => s.title).map((s) => ({ value: s.title, label: s.title }))
 
     // No rows yet in the database — fall back to a free-text input rather than
     // an empty, unusable select.
@@ -183,10 +220,19 @@ export function FieldControl({ field, registration, error, disabled, data }: Fie
       )
     }
 
+    const placeholder =
+      field === 'service'
+        ? 'Choose a service'
+        : field === 'case_type'
+          ? 'Choose a case type'
+          : field === 'project_type'
+            ? 'Choose a project type'
+            : 'No preference'
+
     return (
       <Select
         options={options}
-        placeholder={field === 'service' ? 'Choose a service' : 'No preference'}
+        placeholder={placeholder}
         label={label}
         required={required}
         error={error}

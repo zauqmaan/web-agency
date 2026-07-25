@@ -241,8 +241,34 @@ CREATE TABLE pages (
 );
 
 
+-- ============ POSTS (blog) ============
+-- Content is markdown (plain TEXT), not a rich-text JSONB document. category
+-- is free TEXT, same pattern as services.category. No sort_order — posts
+-- always sort by published_at DESC.
+CREATE TABLE posts (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  excerpt TEXT,
+  content TEXT,                                    -- markdown
+  cover_image_url TEXT,
+  cover_image_alt TEXT,
+  category TEXT,
+  author_name TEXT,
+  is_published BOOLEAN DEFAULT FALSE,
+  published_at TIMESTAMPTZ,
+  seo_title TEXT,
+  seo_description TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (business_id, slug)
+);
+
+
 -- ============ INDEXES ============
 CREATE INDEX idx_services_business      ON services(business_id, sort_order);
+CREATE INDEX idx_posts_business         ON posts(business_id, published_at DESC);
 CREATE INDEX idx_testimonials_business  ON testimonials(business_id, sort_order);
 CREATE INDEX idx_team_business          ON team(business_id, sort_order);
 CREATE INDEX idx_gallery_business       ON gallery(business_id, sort_order);

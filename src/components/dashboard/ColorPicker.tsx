@@ -5,7 +5,7 @@
 // would be actively confusing on a control whose whole job is *picking* those
 // tokens. Neutral slate throughout, like the rest of the dashboard chrome.
 import { useId } from 'react'
-import { isValidHexColor } from '@/lib/colors'
+import { isValidHexColor, normalizeHexColorInput } from '@/lib/colors'
 import { cn } from '@/lib/utils'
 
 export interface ColorPickerProps {
@@ -14,6 +14,9 @@ export interface ColorPickerProps {
    *  the swatch falls back to white rather than fighting the text input over it. */
   value: string
   onChange: (value: string) => void
+  /** Forwarded from RHF's Controller field — normalizeHexColorInput() runs
+   *  first, on blur, so "1d4ed8" becomes "#1d4ed8" without waiting for Save. */
+  onBlur?: () => void
   error?: string
   helpText?: string
 }
@@ -28,9 +31,22 @@ function toSwatchValue(value: string): string {
   return trimmed
 }
 
-export default function ColorPicker({ label, value, onChange, error, helpText }: ColorPickerProps) {
+export default function ColorPicker({
+  label,
+  value,
+  onChange,
+  onBlur,
+  error,
+  helpText,
+}: ColorPickerProps) {
   const id = useId()
   const errorId = `${id}-error`
+
+  function handleTextBlur() {
+    const normalized = normalizeHexColorInput(value)
+    if (normalized !== value) onChange(normalized)
+    onBlur?.()
+  }
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -44,7 +60,7 @@ export default function ColorPicker({ label, value, onChange, error, helpText }:
           aria-label={`${label} swatch`}
           value={toSwatchValue(value)}
           onChange={(e) => onChange(e.target.value)}
-          className="size-9 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+          className="size-9 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
         />
         <input
           id={id}
@@ -53,11 +69,12 @@ export default function ColorPicker({ label, value, onChange, error, helpText }:
           spellCheck={false}
           value={value}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={handleTextBlur}
           placeholder="#1D4ED8"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            'w-32 rounded-md border bg-white px-3 py-1.5 font-mono text-sm text-slate-900',
+            'w-32 rounded-md border bg-white px-3 py-1.5 font-mono text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500',
             error ? 'border-red-400' : 'border-slate-300'
           )}
         />

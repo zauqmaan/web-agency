@@ -5,7 +5,7 @@
 // 7-row working_hours array. toFieldErrors() in lib/validation.ts is
 // path-based specifically so nested errors like working_hours.2.open land on
 // the right row instead of disappearing.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm, type Path } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
@@ -14,13 +14,11 @@ import Textarea from '@/components/ui/Textarea'
 import Select from '@/components/ui/Select'
 import Button from '@/components/ui/Button'
 import { updateBusinessDetails } from '@/lib/actions/business'
-import { businessDetailsSchema, WORKING_DAYS, IANA_TIMEZONES } from '@/lib/validation'
+import { buildBusinessDetailsSchema, WORKING_DAYS, IANA_TIMEZONES } from '@/lib/validation'
 import { extractMapEmbedUrl } from '@/components/sections/MapSection'
 import type { Business, WorkingHours } from '@/types/database'
 
-type BusinessFormValues = z.infer<typeof businessDetailsSchema>
-
-const timezoneOptions = IANA_TIMEZONES.map((tz) => ({ value: tz, label: tz }))
+type BusinessFormValues = z.infer<ReturnType<typeof buildBusinessDetailsSchema>>
 
 function buildWorkingHoursDefaults(existing: WorkingHours[] | null): BusinessFormValues['working_hours'] {
   return WORKING_DAYS.map((day) => {
@@ -35,6 +33,21 @@ function buildWorkingHoursDefaults(existing: WorkingHours[] | null): BusinessFor
 }
 
 export default function BusinessForm({ business }: { business: Business }) {
+  // Grandfathers the row's existing timezone into both the resolver and the
+  // dropdown itself — a <select> can't submit a value that isn't one of its
+  // own <option>s, so without adding it here the browser would silently swap
+  // a non-IANA legacy value for whatever option happens to be first, even
+  // though the schema now tolerates the original string.
+  const schema = useMemo(() => buildBusinessDetailsSchema(business.timezone ?? undefined), [business.timezone])
+  const timezoneOptions = useMemo(() => {
+    const base = IANA_TIMEZONES.map((tz) => ({ value: tz, label: tz }))
+    const current = business.timezone?.trim()
+    if (current && !IANA_TIMEZONES.includes(current)) {
+      return [{ value: current, label: `${current} (current — not a standard zone)` }, ...base]
+    }
+    return base
+  }, [business.timezone])
+
   const {
     register,
     handleSubmit,
@@ -42,7 +55,7 @@ export default function BusinessForm({ business }: { business: Business }) {
     watch,
     formState: { errors, isSubmitting },
   } = useForm<BusinessFormValues>({
-    resolver: zodResolver(businessDetailsSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: business.name ?? '',
       tagline: business.tagline ?? '',

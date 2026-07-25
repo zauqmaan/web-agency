@@ -15,6 +15,8 @@ import type {
   ProcessStep,
   Feature,
   SeoSettings,
+  FormSubmission,
+  Post,
 } from '@/types/database'
 
 /**
@@ -192,6 +194,137 @@ export async function getSeoSettings(): Promise<SeoSettings | null> {
   }
 }
 
+/* ── Public blog reads ────────────────────────────────────────────────────
+ * All four use createPublicClient (anon key), not the cookie-aware client:
+ * under anon RLS only is_published rows are visible, so "what the public
+ * sees" is enforced by the database rather than by a filter this code could
+ * forget. It also means an admin browsing the live site sees the published
+ * site, not their own drafts leaking into it.
+ *
+ * published_at is a display/ordering date, NOT a gate — a future-dated post
+ * with is_published = true is live. The dashboard's Published checkbox is the
+ * single source of truth for visibility; see resolvePublishedAt in
+ * lib/actions/posts.ts. */
+
+/** Page size for /blog. Also the LIMIT actually sent to Postgres — the list
+ *  must not grow unbounded as a client keeps writing. */
+export const POSTS_PER_PAGE = 12
+
+/**
+ * One page of published posts, newest first, plus the total count so the list
+ * page can render pager controls without a second round trip.
+ *
+ * `page` is 1-based and clamped to >= 1. Never throws: any failure resolves to
+ * an empty page, and /blog renders its empty state.
+ */
+export async function getPublishedPosts(
+  page = 1
+): Promise<{ posts: Post[]; total: number }> {
+  const supabase = createPublicClient()
+  if (!supabase) return { posts: [], total: 0 }
+
+  const current = Math.max(1, Math.floor(page))
+  const from = (current - 1) * POSTS_PER_PAGE
+
+  try {
+    // head:false + count:'exact' returns the rows and the unpaginated total in
+    // one request.
+    const { data, error, count } = await supabase
+      .from('posts')
+      .select('*', { count: 'exact' })
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .range(from, from + POSTS_PER_PAGE - 1)
+
+    if (error) {
+      console.error('[getPublishedPosts] query failed:', error.message)
+      return { posts: [], total: 0 }
+    }
+
+    return { posts: data ?? [], total: count ?? 0 }
+  } catch (err) {
+    console.error('[getPublishedPosts] threw:', err)
+    return { posts: [], total: 0 }
+  }
+}
+
+/** Published post slugs, for generateStaticParams on /blog/[slug]. Same
+ *  cookie-less/RLS-scoped/never-throws reasoning as
+ *  getPublishedServiceSlugs() below. */
+export async function getPublishedPostSlugs(): Promise<string[]> {
+  const supabase = createPublicClient()
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('slug')
+      .order('published_at', { ascending: false, nullsFirst: false })
+
+    if (error) {
+      console.error('[getPublishedPostSlugs] query failed:', error.message)
+      return []
+    }
+
+    return (data ?? []).map((row: { slug: string }) => row.slug)
+  } catch (err) {
+    console.error('[getPublishedPostSlugs] threw:', err)
+    return []
+  }
+}
+
+/** One published post by slug, or null when it doesn't exist or is a draft —
+ *  the detail page turns null into notFound(). */
+export async function getPublishedPostBySlug(slug: string): Promise<Post | null> {
+  const supabase = createPublicClient()
+  if (!supabase) return null
+
+  try {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*')
+      .eq('slug', slug)
+      .maybeSingle<Post>()
+
+    if (error) {
+      console.error('[getPublishedPostBySlug] query failed:', error.message)
+      return null
+    }
+
+    return data ?? null
+  } catch (err) {
+    console.error('[getPublishedPostBySlug] threw:', err)
+    return null
+  }
+}
+
+/** Published post slugs plus last-updated, for sitemap.ts. Separate from
+ *  getPublishedPostSlugs for the same reason getPublishedServicesForSitemap is
+ *  separate — generateStaticParams depends on that one staying a string[]. */
+export async function getPublishedPostsForSitemap(): Promise<
+  { slug: string; updated_at: string | null }[]
+> {
+  const supabase = createPublicClient()
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('slug, updated_at')
+      .order('published_at', { ascending: false, nullsFirst: false })
+
+    if (error) {
+      console.error('[getPublishedPostsForSitemap] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getPublishedPostsForSitemap] threw:', err)
+    return []
+  }
+}
+
 /**
  * Published service slugs, for generateStaticParams on /services/[slug].
  *
@@ -224,6 +357,36 @@ export async function getPublishedServiceSlugs(): Promise<string[]> {
 }
 
 /**
+ * Published service slugs plus their last-updated timestamp, for sitemap.ts.
+ * A separate function rather than widening getPublishedServiceSlugs's return
+ * shape, since generateStaticParams depends on that one staying a plain
+ * string[]. Same cookie-less/RLS-scoped/never-throws shape otherwise.
+ */
+export async function getPublishedServicesForSitemap(): Promise<
+  { slug: string; updated_at: string | null }[]
+> {
+  const supabase = createPublicClient()
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('services')
+      .select('slug, updated_at')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getPublishedServicesForSitemap] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getPublishedServicesForSitemap] threw:', err)
+    return []
+  }
+}
+
+/**
  * Every service row for the dashboard list, regardless of is_published — an
  * editor manages drafts too. Authenticated (cookie-aware) client; the caller
  * is always a protected dashboard route that has already required a session.
@@ -248,6 +411,175 @@ export async function getAllServices(): Promise<Service[]> {
     return data ?? []
   } catch (err) {
     console.error('[getAllServices] threw:', err)
+    return []
+  }
+}
+
+/**
+ * Every blog post for the dashboard list, drafts included. Same shape and
+ * reasoning as getAllServices() above.
+ *
+ * posts has no sort_order — it's chronological, newest first. Drafts have a
+ * null published_at, and nullsFirst floats them to the top where an editor
+ * wants them; created_at breaks ties so the order is stable rather than
+ * whatever Postgres returns.
+ */
+export async function getAllPosts(): Promise<Post[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*')
+      .order('published_at', { ascending: false, nullsFirst: true })
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('[getAllPosts] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllPosts] threw:', err)
+    return []
+  }
+}
+
+/** Every testimonial row for the dashboard list. Same shape and reasoning as
+ *  getAllServices() above. */
+export async function getAllTestimonials(): Promise<Testimonial[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('testimonials')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllTestimonials] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllTestimonials] threw:', err)
+    return []
+  }
+}
+
+/** Every team row for the dashboard list. */
+export async function getAllTeam(): Promise<Team[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('team')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllTeam] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllTeam] threw:', err)
+    return []
+  }
+}
+
+/** Every gallery row for the dashboard list. */
+export async function getAllGallery(): Promise<GalleryItem[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('gallery')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllGallery] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllGallery] threw:', err)
+    return []
+  }
+}
+
+/** Every FAQ row for the dashboard list. */
+export async function getAllFaqs(): Promise<Faq[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('faqs')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllFaqs] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllFaqs] threw:', err)
+    return []
+  }
+}
+
+/** Every before/after row for the dashboard list. */
+export async function getAllBeforeAfters(): Promise<BeforeAfter[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('before_afters')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllBeforeAfters] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllBeforeAfters] threw:', err)
+    return []
+  }
+}
+
+/**
+ * Every form submission for the dashboard inbox, newest first — spam and read
+ * state are filtered client-side (a toggle, not a query), so this always
+ * returns the full set the authenticated user is allowed to see under RLS
+ * ("auth read submissions").
+ */
+export async function getAllFormSubmissions(): Promise<FormSubmission[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('form_submissions')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) {
+      console.error('[getAllFormSubmissions] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllFormSubmissions] threw:', err)
     return []
   }
 }

@@ -28,11 +28,12 @@ ALTER TABLE process_steps     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE features          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE seo_settings      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pages             ENABLE ROW LEVEL SECURITY;
+ALTER TABLE posts             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE form_submissions  ENABLE ROW LEVEL SECURITY;
 
 
 -- ============ PUBLIC READ — website content ============
--- Everything the public site renders. services and pages are gated on
+-- Everything the public site renders. services, pages and posts are gated on
 -- is_published so drafts never leak.
 
 CREATE POLICY "public read business" ON business
@@ -69,6 +70,9 @@ CREATE POLICY "public read seo_settings" ON seo_settings
   FOR SELECT USING (true);
 
 CREATE POLICY "public read pages" ON pages
+  FOR SELECT USING (is_published = true);
+
+CREATE POLICY "public read posts" ON posts
   FOR SELECT USING (is_published = true);
 
 
@@ -127,6 +131,9 @@ CREATE POLICY "auth all seo_settings" ON seo_settings FOR ALL
   USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 CREATE POLICY "auth all pages" ON pages FOR ALL
+  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "auth all posts" ON posts FOR ALL
   USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 

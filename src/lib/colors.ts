@@ -33,10 +33,27 @@ export const DEFAULT_BRAND_COLORS: BrandColors = {
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 
-/** #RGB or #RRGGBB. Deliberately strict: the dashboard colour picker emits hex,
- *  and anything else in the column is bad data rather than a format to support. */
+/** #RGB or #RRGGBB. Deliberately strict: the swatch half of ColorPicker only
+ *  ever emits hex, but the paired text input is free-form — a person can type
+ *  anything into it, which is exactly why normalizeHexColorInput() below
+ *  exists to clean up the common miss (no leading '#') before this runs. */
 export function isValidHexColor(value: string): boolean {
   return HEX_COLOR.test(value.trim())
+}
+
+/** Best-effort clean-up for what a person actually types: trims whitespace
+ *  and adds a missing leading '#' when the rest already looks like hex digits
+ *  (3 or 6 of them) — "1d4ed8" becomes "#1d4ed8" without the user needing to
+ *  remember the punctuation. Never invents a colour: anything that isn't
+ *  recognizably hex-shaped passes through unchanged for isValidHexColor() to
+ *  reject and show as an error. */
+export function normalizeHexColorInput(value: string): string {
+  const trimmed = value.trim()
+  if (trimmed === '' || trimmed.startsWith('#')) return trimmed
+  if (/^[0-9a-f]{3}$/i.test(trimmed) || /^[0-9a-f]{6}$/i.test(trimmed)) {
+    return `#${trimmed}`
+  }
+  return trimmed
 }
 
 /**

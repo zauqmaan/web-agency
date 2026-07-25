@@ -198,6 +198,12 @@ without it clients will make their own site unreadable.
   Client Component. `src/lib/supabase/admin.ts` is server-only by construction.
 - **Run `npm run build` after significant changes and fix all type errors.** Zero type
   errors, zero console errors. Do not leave a broken build for the next session.
+- **Don't start `npm run dev` to verify changes.** The user runs the dev server
+  themselves and checks the browser. When a change is ready to verify, describe what to
+  check and where, then stop — don't start a dev server to screenshot or click through
+  it yourself. The one exception: actively debugging a specific error the user has
+  already reported, where reading server logs or console output directly is the
+  fastest way to find the cause.
 
 Also worth holding onto:
 
@@ -251,8 +257,60 @@ contact and booking forms save **and** email; 404 styled with template branding;
 
 ---
 
+## 9. KNOWN GAPS
+
+Deliberately deferred, not overlooked — flagged here instead of fixed during the
+dashboard validation audit (2026-07) so they aren't rediscovered as a surprise:
+
+- **Dashboard text-field length caps vs. real content.** Several `max()` limits in
+  `src/lib/validation.ts` (e.g. `serviceSchema.description` at 500 chars) are tight
+  relative to what real marketing copy tends to run, and there's no character counter
+  anywhere warning the user before Save. Not a data-shape mismatch like the bugs this
+  audit fixed — just a limit real client content may one day hit with no warning.
+- **Required-non-empty schema fields vs. `NOT NULL`-but-not-`''` DB columns.**
+  `testimonials.text`, `faqs.question`/`answer`, `team.name`, `services.title` all
+  require non-empty in their Zod schema. The DB's `NOT NULL` blocks an actual `NULL`
+  but not an empty string, so a row inserted with `''` via some path other than these
+  forms (direct SQL, a future import script) would still hit the same silent-block
+  pattern as the fixed bugs. Low probability — nothing in this codebase currently
+  writes an empty string to any of these columns — but worth knowing if a future
+  bulk-import path is added.
+
 ## PROGRESS LOG
 
 Completed phases are appended here as they finish.
 
-_No phases completed yet._
+### 2026-07-24 — Build complete (ROADMAP §10 Week 8 milestone: Production ready)
+
+Core platform, dashboard, and the first 5 templates are done and shipped to the
+quality bar in §8:
+
+- **Public site**: dynamic section renderer, all 15 section types, brand-color
+  CSS-variable theming, `next/font` per template, legal pages (privacy/terms),
+  styled 404, `sitemap.ts`/`robots.ts` with `noindex` gating on non-production.
+- **Dashboard**: auth (Supabase email/password), business info, settings
+  (logo/favicon/colors with live WCAG AA contrast auditing/socials), and CRUD for
+  services, testimonials, team, gallery, FAQs, before/afters, plus the forms inbox
+  (filter/read/delete/CSV export) and per-page SEO settings.
+  Mutations use Server Actions + `revalidatePath` — dashboard edits appear on the
+  public site immediately, no rebuild.
+- **Forms**: contact + booking, honeypot + server-side rate limiting + time trap +
+  server-side Zod, email-failure-safe (saves to DB first, `email_sent` flag
+  surfaced in the dashboard).
+- **Templates implemented (5 of 10)**: restaurant, salon, clinic, law-firm,
+  construction — each with a seed file under `supabase/seed/`. The remaining five
+  ids (`cleaning`, `gym`, `real-estate`, `car-workshop`, `travel`) are registered
+  as reserved names only — no `TemplateConfig` behind them yet; selecting one
+  fails the build on purpose (`assertValidTemplateId()`). Building these out is
+  future work, not a defect in this milestone (ROADMAP §10, Week 9+).
+- **Audit pass**: client/server component boundaries, `next/image` correctness,
+  `next/font` usage, keyboard navigation/focus-visible, color contrast, and
+  icon-button aria-labels were all reviewed; the two real gaps found (inconsistent
+  `focus-visible` styling on several dashboard controls, and no code-splitting for
+  below-the-fold sections) were fixed. `npm run build` is clean — zero type
+  errors, zero warnings.
+- **Client-facing docs added**: `docs/INTAKE-FORM.md`, `docs/NEW-CLIENT-SETUP.md`,
+  `docs/CLIENT-GUIDE.md`.
+
+Known gaps are tracked in §9 above, not here — they're deliberate deferrals, not
+unfinished work from this milestone.

@@ -13,6 +13,7 @@ import {
   Quote,
   Users,
   Image as ImageIcon,
+  Newspaper,
   HelpCircle,
   GitCompare,
   Inbox,
@@ -37,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard/testimonials', label: 'Testimonials', icon: Quote },
   { href: '/dashboard/team', label: 'Team', icon: Users },
   { href: '/dashboard/gallery', label: 'Gallery', icon: ImageIcon },
+  { href: '/dashboard/blog', label: 'Blog', icon: Newspaper },
   { href: '/dashboard/faqs', label: 'FAQs', icon: HelpCircle },
   { href: '/dashboard/before-after', label: 'Before/After', icon: GitCompare },
   { href: '/dashboard/forms', label: 'Forms', icon: Inbox },
@@ -91,7 +93,7 @@ export default function DashboardSidebar() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed top-3 left-3 z-30 flex size-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm lg:hidden"
+        className="fixed top-3 left-3 z-30 flex size-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 lg:hidden"
         aria-label="Open menu"
       >
         <Menu className="size-5" />
@@ -117,7 +119,7 @@ export default function DashboardSidebar() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="flex size-8 items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white"
+                className="flex size-8 items-center justify-center rounded-md text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 aria-label="Close menu"
               >
                 <X className="size-5" />

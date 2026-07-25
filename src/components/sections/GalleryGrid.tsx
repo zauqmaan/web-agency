@@ -99,7 +99,7 @@ export default function GalleryGrid({ items, variant }: GalleryGridProps) {
               // label is what a screen reader announces.
               aria-label={item.alt_text?.trim() || `Open image ${index + 1} of ${count}`}
               aria-haspopup="dialog"
-              className="group size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="group relative size-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               <Image
                 src={item.image_url}

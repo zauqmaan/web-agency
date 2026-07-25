@@ -137,7 +137,7 @@ export default function SortableList<T extends { id: string }>({
                   onClick={() => moveBy(id, -1)}
                   disabled={saving || index === 0}
                   aria-label="Move up"
-                  className="rounded text-slate-400 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-30"
+                  className="rounded text-slate-400 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:pointer-events-none disabled:opacity-30"
                 >
                   <ChevronUp className="size-4" />
                 </button>
@@ -146,7 +146,7 @@ export default function SortableList<T extends { id: string }>({
                   onClick={() => moveBy(id, 1)}
                   disabled={saving || index === order.length - 1}
                   aria-label="Move down"
-                  className="rounded text-slate-400 hover:text-slate-900 disabled:pointer-events-none disabled:opacity-30"
+                  className="rounded text-slate-400 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:pointer-events-none disabled:opacity-30"
                 >
                   <ChevronDown className="size-4" />
                 </button>

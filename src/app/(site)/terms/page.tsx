@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { buildPageMetadata } from '@/lib/seo'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo'
 import { getBusinessProfile, getSeoSettings } from '@/lib/supabase/server'
 
 // Universal legal page — not gated on the template's `pages` array. See privacy.
@@ -10,7 +11,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: `Terms of Service | ${name}`,
     description: `The terms and conditions governing your use of ${name}'s website and services.`,
+    path: '/terms',
     seo,
+    business,
   })
 }
 
@@ -20,6 +23,7 @@ export default async function TermsPage() {
   const contactEmail = business?.email?.trim() || '[CONTACT EMAIL]'
 
   return (
+    <>
     <section className="bg-background">
       <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
         <h1 className="text-3xl font-bold text-balance text-text sm:text-4xl">Terms of Service</h1>
@@ -139,5 +143,12 @@ export default async function TermsPage() {
         </div>
       </div>
     </section>
+    <JsonLd
+      data={buildBreadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Terms of Service', path: '/terms' },
+      ])}
+    />
+    </>
   )
 }

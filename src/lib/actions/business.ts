@@ -7,7 +7,7 @@
 // auth rather than trusting one layer.
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { businessDetailsSchema, toFieldErrors } from '@/lib/validation'
+import { buildBusinessDetailsSchema, normalizeTimeString, toFieldErrors } from '@/lib/validation'
 
 export interface BusinessDetailsResult {
   success: boolean
@@ -19,12 +19,6 @@ export async function updateBusinessDetails(
   input: Record<string, unknown>
 ): Promise<BusinessDetailsResult> {
   try {
-    const parsed = businessDetailsSchema.safeParse(input)
-    if (!parsed.success) {
-      return { success: false, fieldErrors: toFieldErrors(parsed.error) }
-    }
-    const values = parsed.data
-
     const supabase = await createClient()
 
     const {
@@ -34,14 +28,23 @@ export async function updateBusinessDetails(
       return { success: false, error: 'You must be signed in.' }
     }
 
+    // Fetched before validating: the schema needs the row's current timezone
+    // to grandfather it in if it isn't a valid IANA name (see validation.ts).
     const { data: business } = await supabase
       .from('business')
-      .select('id')
+      .select('id, timezone')
       .limit(1)
-      .maybeSingle<{ id: string }>()
+      .maybeSingle<{ id: string; timezone: string | null }>()
     if (!business) {
       return { success: false, error: 'No business record found.' }
     }
+
+    const schema = buildBusinessDetailsSchema(business.timezone ?? undefined)
+    const parsed = schema.safeParse(input)
+    if (!parsed.success) {
+      return { success: false, fieldErrors: toFieldErrors(parsed.error) }
+    }
+    const values = parsed.data
 
     const { error } = await supabase
       .from('business')
@@ -63,8 +66,8 @@ export async function updateBusinessDetails(
         working_hours: values.working_hours.map((hours) => ({
           day: hours.day,
           closed: hours.closed,
-          open: hours.closed ? null : hours.open,
-          close: hours.closed ? null : hours.close,
+          open: hours.closed ? null : normalizeTimeString(hours.open),
+          close: hours.closed ? null : normalizeTimeString(hours.close),
         })),
       })
       .eq('id', business.id)

@@ -34,6 +34,9 @@ export const restaurantTemplate: TemplateConfig = {
     { label: 'About', href: '/about' },
     { label: 'Menu', href: '/services' },
     { label: 'Contact', href: '/contact' },
+    // Blog is opt-in per client — uncomment this together with 'blog' in
+    // `pages` above to enable /blog and /blog/[slug].
+    // { label: 'Blog', href: '/blog' },
     { label: 'Reserve', href: '/booking', highlight: true },
   ],
   editableSections: ['business_info', 'services', 'testimonials', 'gallery', 'team', 'seo'],

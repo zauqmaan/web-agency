@@ -1,9 +1,17 @@
 import type { SectionType, TemplateConfig } from '@/types/template'
 import { restaurantTemplate } from './restaurant'
+import { salonTemplate } from './salon'
+import { clinicTemplate } from './clinic'
+import { lawFirmTemplate } from './law-firm'
+import { constructionTemplate } from './construction'
 
 // Register each template here as it is built out.
 export const templates: Record<string, TemplateConfig> = {
   restaurant: restaurantTemplate,
+  salon: salonTemplate,
+  clinic: clinicTemplate,
+  'law-firm': lawFirmTemplate,
+  construction: constructionTemplate,
 }
 
 /** Every template id this build knows how to render. */
@@ -47,7 +55,7 @@ export function getActiveTemplate(): TemplateConfig {
 
 /**
  * Whether a public route is enabled for the active template. The content pages
- * (about, services, gallery, contact, booking) gate on this and call notFound()
+ * (about, services, gallery, contact, booking, blog) gate on this and call notFound()
  * when their key is absent, so a template that omits a page 404s it rather than
  * shipping a half-built route (CLAUDE.md §4). Keys are the canonical route
  * segments — the same word the folder under src/app/(site)/ uses — and any

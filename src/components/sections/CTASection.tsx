@@ -6,9 +6,16 @@ import type { SectionProps } from '@/types/template'
  * Closing call to action. Server Component, following the pattern set by Hero.
  *
  * Variants differ in framing and destination, not layout:
- *   reservation — table booking. Leads with the phone number, because that is
- *                 still how most restaurant bookings actually happen.
- *   booking     — appointment booking. Leads with the booking form.
+ *   reservation   — table booking. Leads with the phone number, because that is
+ *                   still how most restaurant bookings actually happen.
+ *   booking       — appointment booking. Leads with the booking form.
+ *   consultation  — for a template with booking disabled (forms.booking.enabled
+ *                   === false): points at the contact form instead of /booking,
+ *                   which would otherwise 404 or show the "not available"
+ *                   fallback (see BookingForm.tsx).
+ *   quote         — same booking-disabled shape as consultation, framed as a
+ *                   project quote request (construction, trades) rather than
+ *                   a legal consultation.
  *
  * The band is bg-primary with white text, the pairing auditPalette() checks as
  * "white on primary" — so a palette that passes the dashboard contrast warning
@@ -22,7 +29,7 @@ interface VariantCopy {
   actionHref: string
 }
 
-const variantCopy: Record<'reservation' | 'booking', VariantCopy> = {
+const variantCopy: Record<'reservation' | 'booking' | 'consultation' | 'quote', VariantCopy> = {
   reservation: {
     heading: 'Reserve a table',
     body: 'We take bookings up to three months ahead, and hold a few seats back for walk-ins every night.',
@@ -35,6 +42,18 @@ const variantCopy: Record<'reservation' | 'booking', VariantCopy> = {
     actionLabel: 'Book now',
     actionHref: '/booking',
   },
+  consultation: {
+    heading: 'Schedule a free consultation',
+    body: 'Tell us what happened and we will let you know how we can help — consultations are free and confidential.',
+    actionLabel: 'Get a free consultation',
+    actionHref: '/contact',
+  },
+  quote: {
+    heading: 'Get a free quote',
+    body: 'Tell us about your project and we will get back to you with a written estimate, usually within one business day.',
+    actionLabel: 'Get a free quote',
+    actionHref: '/contact',
+  },
 }
 
 export default function CTASection({ data, variant, label }: SectionProps) {
@@ -42,7 +61,14 @@ export default function CTASection({ data, variant, label }: SectionProps) {
 
   // Unknown variants fall through to 'booking' — a typo in a template config
   // should degrade, not blank the section.
-  const copy = variant === 'reservation' ? variantCopy.reservation : variantCopy.booking
+  const copy =
+    variant === 'reservation'
+      ? variantCopy.reservation
+      : variant === 'consultation'
+        ? variantCopy.consultation
+        : variant === 'quote'
+          ? variantCopy.quote
+          : variantCopy.booking
   const heading = label ?? copy.heading
 
   const phone = business?.phone?.trim()

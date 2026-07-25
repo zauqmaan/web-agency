@@ -15,7 +15,7 @@ import ColorPicker from '@/components/dashboard/ColorPicker'
 import ImageUpload from '@/components/dashboard/ImageUpload'
 import { updateBusinessSettings } from '@/lib/actions/settings'
 import { businessSettingsSchema } from '@/lib/validation'
-import { auditPalette, DEFAULT_BRAND_COLORS } from '@/lib/colors'
+import { auditPalette, isValidHexColor, DEFAULT_BRAND_COLORS } from '@/lib/colors'
 import type { Business } from '@/types/database'
 import type { TemplateConfig } from '@/types/template'
 
@@ -73,6 +73,19 @@ export default function SettingsForm({
     text: text || DEFAULT_BRAND_COLORS.text,
   })
   const failing = pairings.filter((pairing) => !pairing.passes).length
+
+  // Same live-recompute as the contrast audit above, so an unparseable colour
+  // shows its error — and disables Save — the moment it's typed, rather than
+  // only after a submit attempt discovers it via the schema.
+  function liveColorError(value: string, submitError?: string): string | undefined {
+    if (value !== '' && !isValidHexColor(value)) {
+      return 'Enter a valid hex colour, e.g. #1D4ED8.'
+    }
+    return submitError
+  }
+  const anyColorInvalid = [primary, secondary, accent, background, text].some(
+    (value) => value !== '' && !isValidHexColor(value)
+  )
 
   function handleReset() {
     setValue('primary_color', template.colors.primary, { shouldDirty: true })
@@ -145,35 +158,55 @@ export default function SettingsForm({
             control={control}
             name="primary_color"
             render={({ field }) => (
-              <ColorPicker label="Primary" error={errors.primary_color?.message} {...field} />
+              <ColorPicker
+                label="Primary"
+                error={liveColorError(field.value, errors.primary_color?.message)}
+                {...field}
+              />
             )}
           />
           <Controller
             control={control}
             name="secondary_color"
             render={({ field }) => (
-              <ColorPicker label="Secondary" error={errors.secondary_color?.message} {...field} />
+              <ColorPicker
+                label="Secondary"
+                error={liveColorError(field.value, errors.secondary_color?.message)}
+                {...field}
+              />
             )}
           />
           <Controller
             control={control}
             name="accent_color"
             render={({ field }) => (
-              <ColorPicker label="Accent" error={errors.accent_color?.message} {...field} />
+              <ColorPicker
+                label="Accent"
+                error={liveColorError(field.value, errors.accent_color?.message)}
+                {...field}
+              />
             )}
           />
           <Controller
             control={control}
             name="background_color"
             render={({ field }) => (
-              <ColorPicker label="Background" error={errors.background_color?.message} {...field} />
+              <ColorPicker
+                label="Background"
+                error={liveColorError(field.value, errors.background_color?.message)}
+                {...field}
+              />
             )}
           />
           <Controller
             control={control}
             name="text_color"
             render={({ field }) => (
-              <ColorPicker label="Text" error={errors.text_color?.message} {...field} />
+              <ColorPicker
+                label="Text"
+                error={liveColorError(field.value, errors.text_color?.message)}
+                {...field}
+              />
             )}
           />
         </div>
@@ -229,7 +262,7 @@ export default function SettingsForm({
       ) : null}
 
       <div>
-        <Button type="submit" loading={isSubmitting}>
+        <Button type="submit" loading={isSubmitting} disabled={anyColorInvalid}>
           {isSubmitting ? 'Saving…' : 'Save changes'}
         </Button>
       </div>

@@ -7,7 +7,7 @@
 // wins. Editing an existing service starts with the slug already locked — its
 // slug is already meaningful (URLs, SEO) and must not shift just because the
 // title changed.
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
@@ -17,11 +17,11 @@ import Textarea from '@/components/ui/Textarea'
 import Button from '@/components/ui/Button'
 import ImageUpload from '@/components/dashboard/ImageUpload'
 import { createService, updateService } from '@/lib/actions/services'
-import { serviceSchema } from '@/lib/validation'
+import { buildServiceSchema } from '@/lib/validation'
 import { slugify } from '@/lib/utils'
 import type { Service } from '@/types/database'
 
-type ServiceFormValues = z.infer<typeof serviceSchema>
+type ServiceFormValues = z.infer<ReturnType<typeof buildServiceSchema>>
 
 export default function ServiceFormModal({
   service,
@@ -36,6 +36,11 @@ export default function ServiceFormModal({
 }) {
   const isEditing = service !== null
 
+  // Grandfathers the service's existing slug into the resolver — see
+  // buildServiceSchema()'s doc comment for why. A brand-new service (no slug
+  // to grandfather) always validates the strict format.
+  const schema = useMemo(() => buildServiceSchema(service?.slug), [service])
+
   const {
     register,
     handleSubmit,
@@ -44,7 +49,7 @@ export default function ServiceFormModal({
     control,
     formState: { errors, isSubmitting },
   } = useForm<ServiceFormValues>({
-    resolver: zodResolver(serviceSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       title: service?.title ?? '',
       slug: service?.slug ?? '',

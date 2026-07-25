@@ -1,4 +1,4 @@
-import { Inter, Playfair_Display } from 'next/font/google'
+import { Archivo, Inter, Playfair_Display } from 'next/font/google'
 import type { TemplateConfig } from '@/types/template'
 
 /**
@@ -26,6 +26,14 @@ const playfair = Playfair_Display({
   display: 'swap',
 })
 
+// Variable weight (400–900) geometric grotesque — heavy enough at 700/800 for
+// a bold, industrial heading without needing a separate Black-only family.
+const archivo = Archivo({
+  variable: '--font-archivo',
+  subsets: ['latin'],
+  display: 'swap',
+})
+
 interface RegisteredFont {
   /** The className next/font generates; sets its CSS variable on the element. */
   className: string
@@ -37,6 +45,7 @@ interface RegisteredFont {
 const fontRegistry: Record<string, RegisteredFont> = {
   Inter: { className: inter.variable, cssVar: 'var(--font-inter)' },
   'Playfair Display': { className: playfair.variable, cssVar: 'var(--font-playfair)' },
+  Archivo: { className: archivo.variable, cssVar: 'var(--font-archivo)' },
 }
 
 /** Body fallback when a template names an unmapped font — Inter is the neutral

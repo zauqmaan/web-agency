@@ -1,12 +1,11 @@
 import type { Metadata } from 'next'
 import type { ComponentType } from 'react'
+import dynamic from 'next/dynamic'
 import AboutSection from '@/components/sections/AboutSection'
-import BeforeAfter from '@/components/sections/BeforeAfter'
 import CTASection from '@/components/sections/CTASection'
 import ContactForm from '@/components/sections/ContactForm'
 import FAQSection from '@/components/sections/FAQSection'
 import FeaturesList from '@/components/sections/FeaturesList'
-import Gallery from '@/components/sections/Gallery'
 import Hero from '@/components/sections/Hero'
 import MapSection from '@/components/sections/MapSection'
 import PricingTable from '@/components/sections/PricingTable'
@@ -14,12 +13,20 @@ import ProcessSteps from '@/components/sections/ProcessSteps'
 import ServicesGrid from '@/components/sections/ServicesGrid'
 import StatsSection from '@/components/sections/StatsSection'
 import TeamGrid from '@/components/sections/TeamGrid'
-import TestimonialsSlider from '@/components/sections/TestimonialsSlider'
 import { resolveColors } from '@/lib/colors'
 import { buildHomeMetadata } from '@/lib/seo'
-import { getBusinessData, getSeoSettings } from '@/lib/supabase/server'
+import { getBusinessData, getBusinessProfile, getSeoSettings } from '@/lib/supabase/server'
 import { getActiveTemplate } from '@/templates'
 import type { SectionProps, SectionType } from '@/types/template'
+
+// Code-split via next/dynamic rather than a static import: each is a server
+// wrapper around a client leaf with real bundle weight (lightbox modal,
+// carousel, drag-slider), and a given deployment's template may never
+// reference some of them — dynamic import keeps their JS out of the bundle
+// entirely when unused, and as a separate chunk when it is.
+const BeforeAfter = dynamic(() => import('@/components/sections/BeforeAfter'))
+const Gallery = dynamic(() => import('@/components/sections/Gallery'))
+const TestimonialsSlider = dynamic(() => import('@/components/sections/TestimonialsSlider'))
 
 /**
  * The dynamic renderer (ROADMAP §5). Each SectionType maps to exactly one shared
@@ -47,8 +54,8 @@ const sectionComponents: Record<SectionType, ComponentType<SectionProps>> = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const template = getActiveTemplate()
-  const seo = await getSeoSettings()
-  return buildHomeMetadata(template, seo)
+  const [business, seo] = await Promise.all([getBusinessProfile(), getSeoSettings()])
+  return buildHomeMetadata(template, seo, business)
 }
 
 export default async function HomePage() {

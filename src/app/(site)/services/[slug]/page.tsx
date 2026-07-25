@@ -2,8 +2,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import ServiceDetail from '@/components/sections/ServiceDetail'
+import JsonLd from '@/components/seo/JsonLd'
 import { resolveColors } from '@/lib/colors'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildBreadcrumbJsonLd, buildPageMetadata, buildServiceJsonLd } from '@/lib/seo'
 import {
   getBusinessData,
   getBusinessProfile,
@@ -38,15 +39,18 @@ export async function generateMetadata({
   ])
   const service = data.services.find((candidate) => candidate.slug === slug)
   const name = business?.name?.trim() || 'Us'
+  const path = `/services/${slug}`
 
   if (!service) {
-    return buildPageMetadata({ title: `Service | ${name}`, seo })
+    return buildPageMetadata({ title: `Service | ${name}`, path, seo, business })
   }
 
   return buildPageMetadata({
     title: `${service.title} | ${name}`,
     description: service.description?.trim() || service.long_description?.trim() || undefined,
+    path,
     seo,
+    business,
   })
 }
 
@@ -63,18 +67,30 @@ export default async function ServiceDetailPage({
 
   const template = getActiveTemplate()
   const colors = resolveColors(template, data.business)
+  const servicesLabel = template.labels?.services ?? 'Services'
+  const path = `/services/${slug}`
 
   // No wrapping <main>: the (site) layout already provides one, so a second here
   // would nest two <main> landmarks on the page.
   return (
-    <ServiceDetail
-      // ServiceDetail takes the standard section props, which give it no way
-      // to name *which* service — so narrowing to the resolved one is this
-      // page's job. See the note at the top of ServiceDetail.
-      data={{ ...data, services: [service] }}
-      colors={colors}
-      variant="default"
-      label={template.labels?.services ? `All ${template.labels.services}` : 'All services'}
-    />
+    <>
+      <ServiceDetail
+        // ServiceDetail takes the standard section props, which give it no way
+        // to name *which* service — so narrowing to the resolved one is this
+        // page's job. See the note at the top of ServiceDetail.
+        data={{ ...data, services: [service] }}
+        colors={colors}
+        variant="default"
+        label={template.labels?.services ? `All ${template.labels.services}` : 'All services'}
+      />
+      <JsonLd data={buildServiceJsonLd(service, data.business, path)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: servicesLabel, path: '/services' },
+          { name: service.title, path },
+        ])}
+      />
+    </>
   )
 }

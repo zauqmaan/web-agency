@@ -1,5 +1,7 @@
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildLocalBusinessJsonLd } from '@/lib/seo'
 import { getBusinessProfile } from '@/lib/supabase/server'
 import { getActiveTemplate } from '@/templates'
 
@@ -31,6 +33,9 @@ export default async function SiteLayout({
       <Header business={business} items={template.navigation} />
       <main className="flex-1">{children}</main>
       <Footer business={business} items={template.navigation} />
+      {/* Sitewide, not per-page: LocalBusiness identity data doesn't change
+       *  page to page, and every page under this layout benefits equally. */}
+      {business ? <JsonLd data={buildLocalBusinessJsonLd(business)} /> : null}
     </>
   )
 }

@@ -6,7 +6,7 @@
 // the write, and a try/catch that never throws to the client (CLAUDE.md §4).
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { serviceSchema, toFieldErrors } from '@/lib/validation'
+import { buildServiceSchema, toFieldErrors } from '@/lib/validation'
 
 export interface ServiceResult {
   success: boolean
@@ -26,7 +26,9 @@ const SLUG_CONFLICT_MESSAGE = 'That slug is already in use. Please choose a diff
 
 export async function createService(input: Record<string, unknown>): Promise<ServiceResult> {
   try {
-    const parsed = serviceSchema.safeParse(input)
+    // No currentSlug to grandfather — a brand-new service always validates
+    // the strict slug format.
+    const parsed = buildServiceSchema().safeParse(input)
     if (!parsed.success) {
       return { success: false, fieldErrors: toFieldErrors(parsed.error) }
     }
@@ -73,9 +75,12 @@ export async function createService(input: Record<string, unknown>): Promise<Ser
       return { success: false, error: 'Something went wrong. Please try again.' }
     }
 
-    // Services appear on the homepage, /services and /services/[slug], and the
-    // sitemap — revalidate everything rather than tracking each consumer.
+    // Services appear on the homepage, /services and /services/[slug] —
+    // revalidate everything rather than tracking each consumer. sitemap.ts is
+    // a separate route outside the (site) layout tree, so it needs its own
+    // explicit revalidation to pick up the new slug.
     revalidatePath('/', 'layout')
+    revalidatePath('/sitemap.xml')
 
     return { success: true }
   } catch (err) {
@@ -89,12 +94,6 @@ export async function updateService(
   input: Record<string, unknown>
 ): Promise<ServiceResult> {
   try {
-    const parsed = serviceSchema.safeParse(input)
-    if (!parsed.success) {
-      return { success: false, fieldErrors: toFieldErrors(parsed.error) }
-    }
-    const values = parsed.data
-
     const supabase = await createClient()
 
     const {
@@ -103,6 +102,20 @@ export async function updateService(
     if (!user) {
       return { success: false, error: 'You must be signed in.' }
     }
+
+    // Fetched before validating: the schema needs this row's current slug to
+    // grandfather it in if it predates the strict format (see validation.ts).
+    const { data: existing } = await supabase
+      .from('services')
+      .select('slug')
+      .eq('id', id)
+      .maybeSingle<{ slug: string }>()
+
+    const parsed = buildServiceSchema(existing?.slug).safeParse(input)
+    if (!parsed.success) {
+      return { success: false, fieldErrors: toFieldErrors(parsed.error) }
+    }
+    const values = parsed.data
 
     const { error } = await supabase
       .from('services')
@@ -129,7 +142,9 @@ export async function updateService(
       return { success: false, error: 'Something went wrong. Please try again.' }
     }
 
+    // sitemap.ts is outside the (site) layout tree — see createService.
     revalidatePath('/', 'layout')
+    revalidatePath('/sitemap.xml')
 
     return { success: true }
   } catch (err) {
@@ -156,7 +171,9 @@ export async function deleteService(id: string): Promise<ServiceResult> {
       return { success: false, error: 'Something went wrong. Please try again.' }
     }
 
+    // sitemap.ts is outside the (site) layout tree — see createService.
     revalidatePath('/', 'layout')
+    revalidatePath('/sitemap.xml')
 
     return { success: true }
   } catch (err) {

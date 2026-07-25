@@ -216,3 +216,23 @@ export interface Page {
   created_at: string | null
   updated_at: string | null
 }
+
+export interface Post {
+  id: string
+  business_id: string | null
+  title: string
+  slug: string
+  excerpt: string | null
+  /** Markdown. */
+  content: string | null
+  cover_image_url: string | null
+  cover_image_alt: string | null
+  category: string | null
+  author_name: string | null
+  is_published: boolean | null
+  published_at: string | null
+  seo_title: string | null
+  seo_description: string | null
+  created_at: string | null
+  updated_at: string | null
+}

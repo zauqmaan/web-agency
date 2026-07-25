@@ -4,7 +4,7 @@
 // Same conventions as business.ts — see that file's header comment.
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { businessSettingsSchema, toFieldErrors } from '@/lib/validation'
+import { businessSettingsSchema, normalizeSocialUrl, toFieldErrors } from '@/lib/validation'
 
 export interface BusinessSettingsResult {
   success: boolean
@@ -50,12 +50,12 @@ export async function updateBusinessSettings(
         accent_color: values.accent_color || null,
         background_color: values.background_color || null,
         text_color: values.text_color || null,
-        facebook_url: values.facebook_url || null,
-        instagram_url: values.instagram_url || null,
-        twitter_url: values.twitter_url || null,
-        linkedin_url: values.linkedin_url || null,
-        youtube_url: values.youtube_url || null,
-        tiktok_url: values.tiktok_url || null,
+        facebook_url: values.facebook_url ? normalizeSocialUrl(values.facebook_url) : null,
+        instagram_url: values.instagram_url ? normalizeSocialUrl(values.instagram_url) : null,
+        twitter_url: values.twitter_url ? normalizeSocialUrl(values.twitter_url) : null,
+        linkedin_url: values.linkedin_url ? normalizeSocialUrl(values.linkedin_url) : null,
+        youtube_url: values.youtube_url ? normalizeSocialUrl(values.youtube_url) : null,
+        tiktok_url: values.tiktok_url ? normalizeSocialUrl(values.tiktok_url) : null,
       })
       .eq('id', business.id)
 

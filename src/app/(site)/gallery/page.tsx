@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import CTASection from '@/components/sections/CTASection'
 import Gallery from '@/components/sections/Gallery'
+import JsonLd from '@/components/seo/JsonLd'
 import { resolveColors } from '@/lib/colors'
-import { buildPageMetadata } from '@/lib/seo'
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo'
 import { getBusinessData, getBusinessProfile, getSeoSettings } from '@/lib/supabase/server'
 import { getActiveTemplate, isPageEnabled, sectionVariant } from '@/templates'
 
@@ -13,7 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: `Gallery | ${name}`,
     description: `A look at our work at ${name}.`,
+    path: '/gallery',
     seo,
+    business,
   })
 }
 
@@ -24,15 +27,20 @@ export default async function GalleryPage() {
   const data = await getBusinessData()
   const colors = resolveColors(template, data.business)
   const shared = { data, colors, images: template.images }
+  const heading = template.labels?.gallery ?? 'Gallery'
 
   return (
     <>
-      <Gallery
-        {...shared}
-        variant={sectionVariant(template, 'gallery', 'grid')}
-        label={template.labels?.gallery ?? 'Gallery'}
-      />
+      {/* See about/page.tsx for why this sr-only h1 exists. */}
+      <h1 className="sr-only">{heading}</h1>
+      <Gallery {...shared} variant={sectionVariant(template, 'gallery', 'grid')} label={heading} />
       <CTASection {...shared} variant={sectionVariant(template, 'cta', 'booking')} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd([
+          { name: 'Home', path: '/' },
+          { name: heading, path: '/gallery' },
+        ])}
+      />
     </>
   )
 }

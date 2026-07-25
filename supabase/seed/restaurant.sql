@@ -7,16 +7,42 @@
 -- addresses use example.com and all phone numbers are in the 555 reserved
 -- range so nothing here can reach a real person.
 --
--- Re-runnable: the opening DELETE removes the demo business, and every child
--- table cascades from it. Safe to run repeatedly; it will not touch any other
--- business row.
+-- CONVENTION — every template's seed file reuses this same business id
+-- ('b1a7c3d0-0000-4000-8000-000000000001'). One Supabase project holds
+-- exactly one business row (CLAUDE.md §1); re-running a *different*
+-- template's seed to try it out locally should only ever replace that row's
+-- *content*, never its identity. profiles.business_id and
+-- form_submissions.business_id both reference business(id) ON DELETE
+-- CASCADE — a seed script that DELETEs the business row and re-INSERTs it
+-- with a fresh id would silently cascade away the dashboard admin's
+-- `profiles` row (stranding their session in a login redirect loop) and any
+-- real form submissions along with the demo data. So: the business row is
+-- upserted in place (INSERT ... ON CONFLICT DO UPDATE) and is never
+-- deleted; only this business's demo content in the other tables is
+-- cleared first, via scoped per-table DELETEs. `profiles`,
+-- `form_submissions` and `pages` are never touched by this file. Copy this
+-- pattern — including the same business id — for every future template's
+-- seed file.
 -- ============================================================================
 
 BEGIN;
 
-DELETE FROM business WHERE id = 'b1a7c3d0-0000-4000-8000-000000000001';
+-- Clear this business's previous demo content (from this file or any other
+-- template's seed) without touching the business row itself, `profiles`, or
+-- `form_submissions` — see the convention note above.
+DELETE FROM services      WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM testimonials  WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM team          WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM gallery       WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM faqs          WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM before_afters WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM stats         WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM process_steps WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM features      WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
+DELETE FROM seo_settings  WHERE business_id = 'b1a7c3d0-0000-4000-8000-000000000001';
 
 -- ============ BUSINESS ============
+-- Upserted, not deleted-and-reinserted — see the convention note above.
 INSERT INTO business (
   id, name, tagline, description,
   phone, whatsapp, email,
@@ -60,7 +86,44 @@ INSERT INTO business (
   ]'::jsonb,
   'reservations@bellacucina.example.com',
   'restaurant'
-);
+)
+ON CONFLICT (id) DO UPDATE SET
+  name               = EXCLUDED.name,
+  tagline            = EXCLUDED.tagline,
+  description        = EXCLUDED.description,
+  phone              = EXCLUDED.phone,
+  whatsapp           = EXCLUDED.whatsapp,
+  email              = EXCLUDED.email,
+  address            = EXCLUDED.address,
+  city               = EXCLUDED.city,
+  state              = EXCLUDED.state,
+  zip                = EXCLUDED.zip,
+  country            = EXCLUDED.country,
+  timezone           = EXCLUDED.timezone,
+  logo_url           = EXCLUDED.logo_url,
+  favicon_url        = EXCLUDED.favicon_url,
+  hero_image_url     = EXCLUDED.hero_image_url,
+  hero_image_alt     = EXCLUDED.hero_image_alt,
+  about_image_url    = EXCLUDED.about_image_url,
+  about_image_alt    = EXCLUDED.about_image_alt,
+  primary_color      = EXCLUDED.primary_color,
+  secondary_color    = EXCLUDED.secondary_color,
+  accent_color       = EXCLUDED.accent_color,
+  background_color   = EXCLUDED.background_color,
+  text_color         = EXCLUDED.text_color,
+  facebook_url       = EXCLUDED.facebook_url,
+  instagram_url      = EXCLUDED.instagram_url,
+  twitter_url        = EXCLUDED.twitter_url,
+  linkedin_url       = EXCLUDED.linkedin_url,
+  youtube_url        = EXCLUDED.youtube_url,
+  tiktok_url         = EXCLUDED.tiktok_url,
+  google_maps_embed  = EXCLUDED.google_maps_embed,
+  latitude           = EXCLUDED.latitude,
+  longitude          = EXCLUDED.longitude,
+  working_hours      = EXCLUDED.working_hours,
+  notification_email = EXCLUDED.notification_email,
+  template_id        = EXCLUDED.template_id;
+  -- updated_at is set automatically by trg_business_updated (triggers.sql).
 
 
 -- ============ SERVICES (menu) — 8 dishes across 3 categories ============

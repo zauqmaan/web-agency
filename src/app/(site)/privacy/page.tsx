@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { buildPageMetadata } from '@/lib/seo'
+import JsonLd from '@/components/seo/JsonLd'
+import { buildBreadcrumbJsonLd, buildPageMetadata } from '@/lib/seo'
 import { getBusinessProfile, getSeoSettings } from '@/lib/supabase/server'
 
 // Privacy and terms are universal legal pages — every deployment has them, so
@@ -12,7 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildPageMetadata({
     title: `Privacy Policy | ${name}`,
     description: `How ${name} collects, uses, and protects your personal information.`,
+    path: '/privacy',
     seo,
+    business,
   })
 }
 
@@ -22,6 +25,7 @@ export default async function PrivacyPage() {
   const contactEmail = business?.email?.trim() || '[CONTACT EMAIL]'
 
   return (
+    <>
     <section className="bg-background">
       <div className="mx-auto max-w-3xl px-4 py-12 md:py-16">
         <h1 className="text-3xl font-bold text-balance text-text sm:text-4xl">Privacy Policy</h1>
@@ -139,5 +143,12 @@ export default async function PrivacyPage() {
         </div>
       </div>
     </section>
+    <JsonLd
+      data={buildBreadcrumbJsonLd([
+        { name: 'Home', path: '/' },
+        { name: 'Privacy Policy', path: '/privacy' },
+      ])}
+    />
+    </>
   )
 }
