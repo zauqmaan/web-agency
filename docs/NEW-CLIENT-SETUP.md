@@ -38,6 +38,7 @@ framework fixes from upstream later (`ROADMAP.md` §13).
 git clone <this-repo-url> <client-slug>-site
 cd <client-slug>-site
 git remote rename origin upstream
+add a new reporistory with name <client-slug>-site and then you got new repo URL
 git remote add origin <new-empty-client-repo-url>
 git push -u origin main
 ```
@@ -46,7 +47,7 @@ Tag the commit you're branching from, so you always know which upstream version 
 client is running:
 
 ```bash
-git tag -a client-launch -m "<client-slug> launch baseline"
+git tag -a client-launch -m "brother-termite launch baseline"
 git push origin client-launch
 ```
 
