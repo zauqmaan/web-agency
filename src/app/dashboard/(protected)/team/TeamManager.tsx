@@ -67,7 +67,7 @@ function TeamRow({
 export default function TeamManager({ team }: { team: Team[] }) {
   const [formTarget, setFormTarget] = useState<Team | 'new' | null>(null)
 
-  // Distinct roles, for the add/edit form's datalist suggestions.
+  // Distinct roles, for the add/edit form's category dropdown.
   const roles = useMemo(() => {
     const set = new Set<string>()
     for (const member of team) {

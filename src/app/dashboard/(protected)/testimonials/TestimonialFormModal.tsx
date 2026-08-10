@@ -12,6 +12,7 @@ import Modal from '@/components/ui/Modal'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
 import Button from '@/components/ui/Button'
+import SuggestField from '@/components/ui/SuggestField'
 import ImageUpload from '@/components/dashboard/ImageUpload'
 import { createTestimonial, updateTestimonial } from '@/lib/actions/testimonials'
 import { testimonialSchema } from '@/lib/validation'
@@ -87,7 +88,7 @@ export default function TestimonialFormModal({
 }: {
   /** null creates a new testimonial; otherwise the row being edited. */
   testimonial: Testimonial | null
-  /** Existing `service` values, offered as datalist suggestions. */
+  /** Existing `service` values, offered as dropdown entries. */
   services: string[]
   onClose: () => void
 }) {
@@ -160,18 +161,22 @@ export default function TestimonialFormModal({
           {...register('text')}
         />
 
-        <Input
-          label="Service"
-          placeholder="Which service is this about?"
-          list="testimonial-service-options"
-          error={errors.service?.message}
-          {...register('service')}
+        <Controller
+          control={control}
+          name="service"
+          render={({ field }) => (
+            <SuggestField
+              label="Service"
+              placeholder="Which service is this about?"
+              options={services}
+              noneLabel="No service"
+              addLabel="Add new service…"
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              error={errors.service?.message}
+            />
+          )}
         />
-        <datalist id="testimonial-service-options">
-          {services.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
 
         <Controller
           control={control}

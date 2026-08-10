@@ -83,7 +83,7 @@ function ServiceRow({
 export default function ServicesManager({ services }: { services: Service[] }) {
   const [formTarget, setFormTarget] = useState<Service | 'new' | null>(null)
 
-  // Distinct categories, for the add/edit form's datalist suggestions —
+  // Distinct categories, for the add/edit form's category dropdown —
   // CrudList computes its own copy for the filter dropdown internally.
   const categories = useMemo(() => {
     const set = new Set<string>()

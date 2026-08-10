@@ -14,12 +14,14 @@ import {
 import { getActiveTemplate } from '@/templates'
 
 /**
- * Pre-generate one path per published service. This runs at build time, so it
- * reads slugs cookie-lessly (getPublishedServiceSlugs). The page render below
- * still uses getBusinessData(), which is cookie-based and therefore dynamic —
- * the whole content site is dynamic by design and refreshes through
- * revalidatePath, so this list enumerates the known slugs without pinning the
- * render to build time.
+ * Pre-generate one path per published service. Both this and the render below
+ * read cookie-lessly under anon RLS, so both see exactly the published set —
+ * a drafted service is absent from data.services and notFound()s here, rather
+ * than rendering a live page for whoever happens to be logged in.
+ *
+ * A slug not in this list still renders on demand; the list is a prerender
+ * hint, not an allowlist. Publishing a service reaches the site through the
+ * revalidatePath('/', 'layout') its Server Action already calls.
  */
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   const slugs = await getPublishedServiceSlugs()

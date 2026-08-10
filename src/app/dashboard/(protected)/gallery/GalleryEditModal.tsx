@@ -10,6 +10,7 @@ import type { z } from 'zod'
 import Modal from '@/components/ui/Modal'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
+import SuggestField from '@/components/ui/SuggestField'
 import ImageUpload from '@/components/dashboard/ImageUpload'
 import { updateGalleryItem } from '@/lib/actions/gallery'
 import { galleryItemSchema } from '@/lib/validation'
@@ -91,17 +92,21 @@ export default function GalleryEditModal({
           {...register('alt_text')}
         />
 
-        <Input
-          label="Category"
-          list="gallery-category-options"
-          error={errors.category?.message}
-          {...register('category')}
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <SuggestField
+              label="Category"
+              options={categories}
+              noneLabel="No category"
+              addLabel="Add new category…"
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              error={errors.category?.message}
+            />
+          )}
         />
-        <datalist id="gallery-category-options">
-          {categories.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
 
         {banner ? (
           <p role="alert" className="text-sm text-red-600">

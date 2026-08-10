@@ -69,7 +69,7 @@ export default function GalleryManager({ gallery }: { gallery: GalleryItem[] }) 
   const [uploadOpen, setUploadOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<GalleryItem | null>(null)
 
-  // Distinct categories, for the upload/edit forms' datalist suggestions.
+  // Distinct categories, for the upload/edit forms' category dropdown.
   const categories = useMemo(() => {
     const set = new Set<string>()
     for (const item of gallery) {

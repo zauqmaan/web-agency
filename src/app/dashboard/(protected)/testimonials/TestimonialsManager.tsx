@@ -85,7 +85,7 @@ function TestimonialRow({
 export default function TestimonialsManager({ testimonials }: { testimonials: Testimonial[] }) {
   const [formTarget, setFormTarget] = useState<Testimonial | 'new' | null>(null)
 
-  // Distinct "service" values, for the add/edit form's datalist suggestions.
+  // Distinct "service" values, for the add/edit form's category dropdown.
   const services = useMemo(() => {
     const set = new Set<string>()
     for (const t of testimonials) {

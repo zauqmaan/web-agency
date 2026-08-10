@@ -623,19 +623,53 @@ async function safeOne<T>(
   }
 }
 
+/** An empty SiteData, for when Supabase is unreachable or unconfigured. Every
+ *  section handles zero rows (CLAUDE.md §6), so the site renders its empty
+ *  states rather than 500ing. */
+function emptySiteData(): SiteData {
+  return {
+    business: null,
+    services: [],
+    testimonials: [],
+    team: [],
+    gallery: [],
+    faqs: [],
+    before_afters: [],
+    stats: [],
+    process_steps: [],
+    features: [],
+  }
+}
+
 /**
  * Fetch everything the public site renders, in one round trip.
  *
  * No business_id filter: one Supabase project holds exactly one business
  * (CLAUDE.md §1), so every row in every table belongs to it. Queries are not
- * filtered on is_published either — RLS already hides unpublished rows from
- * the anon key, and a logged-in editor is meant to see drafts.
+ * filtered on is_published either — that gate lives in RLS, and this reads
+ * with the cookie-less anon key so the gate always applies.
+ *
+ * Cookie-less is load-bearing, not an optimisation. With the cookie-aware
+ * client, a logged-in editor's session reaches Postgres on public routes too,
+ * `auth.role() = 'authenticated'` matches the "auth all services" policy, and
+ * every draft renders on the live site for that one person — so the editor
+ * can't use the site to check what visitors actually see. Same reasoning as
+ * the blog reads above. The dashboard has its own readers (getAllServices and
+ * friends) for the see-everything view.
+ *
+ * The secondary win: not touching cookies() keeps the public routes
+ * statically prerenderable (CLAUDE.md §8). Dashboard edits still land
+ * immediately — every mutation calls revalidatePath('/', 'layout').
  *
  * A failing query degrades to [] (or null for business) rather than taking the
  * whole page down. Check the server console if a section renders empty.
  */
 export async function getBusinessData(): Promise<SiteData> {
-  const supabase = await createClient()
+  const supabase = createPublicClient()
+  if (!supabase) {
+    console.warn('[getBusinessData] Supabase env vars missing — rendering empty site data.')
+    return emptySiteData()
+  }
   const bySortOrder = { ascending: true } as const
 
   const [

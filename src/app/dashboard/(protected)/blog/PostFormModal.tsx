@@ -18,6 +18,7 @@ import Modal from '@/components/ui/Modal'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
 import Button from '@/components/ui/Button'
+import SuggestField from '@/components/ui/SuggestField'
 import ImageUpload from '@/components/dashboard/ImageUpload'
 import { createPost, updatePost } from '@/lib/actions/posts'
 import { buildPostSchema } from '@/lib/validation'
@@ -76,7 +77,7 @@ export default function PostFormModal({
 }: {
   /** null creates a new post; otherwise the row being edited. */
   post: Post | null
-  /** Existing category values, offered as datalist suggestions. */
+  /** Existing category values, offered as dropdown entries. */
   categories: string[]
   onClose: () => void
 }) {
@@ -227,18 +228,22 @@ export default function PostFormModal({
             error={errors.author_name?.message}
             {...register('author_name')}
           />
-          <Input
-            label="Category"
-            placeholder="e.g. News"
-            list="post-category-options"
-            error={errors.category?.message}
-            {...register('category')}
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <SuggestField
+                label="Category"
+                placeholder="e.g. News"
+                options={categories}
+                noneLabel="No category"
+                addLabel="Add new category…"
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                error={errors.category?.message}
+              />
+            )}
           />
-          <datalist id="post-category-options">
-            {categories.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
           <Input
             label="Publish date"
             type="date"

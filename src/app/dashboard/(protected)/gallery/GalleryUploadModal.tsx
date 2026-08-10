@@ -13,6 +13,7 @@ import { Image as ImageIcon, X } from 'lucide-react'
 import Modal from '@/components/ui/Modal'
 import Input from '@/components/ui/Input'
 import Button from '@/components/ui/Button'
+import SuggestField from '@/components/ui/SuggestField'
 import Loader from '@/components/ui/Loader'
 import {
   MAX_UPLOAD_FILE_BYTES,
@@ -161,18 +162,15 @@ export default function GalleryUploadModal({
   return (
     <Modal open onClose={handleClose} title="Add images" size="lg">
       <div className="flex flex-col gap-4">
-        <Input
+        <SuggestField
           label="Category"
           helpText="Applied to every image in this batch."
-          list="gallery-upload-category-options"
+          options={categories}
+          noneLabel="No category"
+          addLabel="Add new category…"
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={setCategory}
         />
-        <datalist id="gallery-upload-category-options">
-          {categories.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
 
         <div>
           <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
