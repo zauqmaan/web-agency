@@ -10,6 +10,7 @@
 // Written against Zod v4 (z.email(), z.flattenError(), .pipe()).
 import { z } from 'zod'
 import { isValidHexColor } from '@/lib/colors'
+import { validateRichContent } from '@/lib/richtext'
 import type { TemplateConfig } from '@/types/template'
 
 /**
@@ -130,15 +131,30 @@ const BARE_DOMAIN_RE = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/\S*)?$/i
  *  links instead of images. normalizeSocialUrl() below adds the missing
  *  scheme right before the DB write, so the stored value is always a real URL
  *  even though the form accepted the shorter, scheme-less one. */
+function isUrlLike(v: string): boolean {
+  return v === '' || z.url().safeParse(v).success || BARE_DOMAIN_RE.test(v)
+}
+
 function optionalSocialUrl(max: number) {
   return z
     .string()
     .trim()
     .max(max)
-    .refine(
-      (v) => v === '' || z.url().safeParse(v).success || BARE_DOMAIN_RE.test(v),
-      'Please enter a valid URL, e.g. facebook.com/yourpage.'
-    )
+    .refine(isUrlLike, 'Please enter a valid URL, e.g. facebook.com/yourpage.')
+}
+
+/** The same absolute-or-bare-domain rule as optionalSocialUrl, worded for a
+ *  link that isn't a social profile (a project's live URL). Shares isUrlLike
+ *  so the two can't drift apart on what counts as a URL — only the example in
+ *  the message differs, and a social example on a "Project URL" field reads
+ *  like the wrong field. normalizeSocialUrl() adds the scheme on write for
+ *  this one too, despite its name. */
+function optionalLinkUrl(max: number) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    .refine(isUrlLike, 'Please enter a valid URL, e.g. example.com/our-work.')
 }
 
 /** "instagram.com/handle" -> "https://instagram.com/handle". Already-absolute
@@ -413,7 +429,17 @@ export function buildPostSchema(currentSlug?: string) {
         'Use lowercase letters, numbers and hyphens only.'
       ),
     excerpt: optionalText(500),
-    content: optionalText(50000),
+    // A serialized rich-text document, not free text — see lib/richtext.ts.
+    // Not .trim()ed: this is JSON, and the validator handles the empty case.
+    // Server Actions are reachable by direct POST (CLAUDE.md §4), so this is
+    // the gate that stops an unknown node or a javascript: href being stored,
+    // never the editor.
+    content: z.string().superRefine((value, ctx) => {
+      const result = validateRichContent(value)
+      if (!result.ok) {
+        ctx.addIssue({ code: 'custom', message: result.error ?? 'Content could not be read.' })
+      }
+    }),
     cover_image_url: optionalImagePath(1000),
     cover_image_alt: optionalText(300),
     category: optionalText(100),
@@ -429,6 +455,62 @@ export function buildPostSchema(currentSlug?: string) {
  *  Runtime validation should go through buildPostSchema() so an existing
  *  post's slug is respected. */
 export const postSchema = buildPostSchema()
+
+/* ── Dashboard: projects ──────────────────────────────────────────────── */
+
+/**
+ * Grandfathers in the project's existing slug, exactly as buildServiceSchema()
+ * does — a slug that predates the strict format must not block saving
+ * unrelated edits. See that function's doc comment for the full reasoning.
+ *
+ * The two array fields are capped rather than unbounded: they arrive from a
+ * Server Action reachable by direct POST (CLAUDE.md §4), so "the form would
+ * never send 10,000 images" is not a guarantee the server can rely on.
+ */
+export function buildProjectSchema(currentSlug?: string) {
+  return z.object({
+    title: z.string().trim().min(1, 'Name is required.').max(200),
+    slug: z
+      .string()
+      .trim()
+      .min(1, 'Slug is required.')
+      .max(200)
+      .refine(
+        (v) => v === currentSlug || SLUG_RE.test(v),
+        'Use lowercase letters, numbers and hyphens only.'
+      ),
+    category: optionalText(100),
+    client_name: optionalText(200),
+    location: optionalText(200),
+    completed_on: optionalDateText(),
+    description: optionalText(500),
+    long_description: optionalText(4000),
+    cover_image_url: optionalImagePath(1000),
+    cover_image_alt: optionalText(300),
+    images: z
+      .array(
+        z.object({
+          url: requiredImagePath(1000),
+          // Required, not optional: CLAUDE.md §6 wants real alt text on every
+          // image, and an image added here without it would ship to the
+          // public detail page unlabelled.
+          alt: z.string().trim().min(1, 'Alt text is required.').max(300),
+        })
+      )
+      .max(24, 'A project can have at most 24 images.'),
+    // Ids into `services`. Format-checked only — a project referencing a
+    // service that has since been deleted is not a validation failure, it is
+    // an id the renderer drops (see the Project type).
+    service_ids: z.array(z.uuid()).max(50),
+    project_url: optionalLinkUrl(500),
+    is_published: z.boolean(),
+  })
+}
+
+/** Shape reference for callers that only need the type (e.g. z.infer).
+ *  Runtime validation should go through buildProjectSchema() so an existing
+ *  project's slug is respected. */
+export const projectSchema = buildProjectSchema()
 
 /* ── Dashboard: testimonials ──────────────────────────────────────────── */
 
@@ -454,7 +536,14 @@ export const teamSchema = z.object({
   bio: optionalText(2000),
   image_url: optionalImagePath(1000),
   email: optionalEmailField(200),
+  // Same six networks as the business settings form, validated the same way —
+  // bare domains allowed, normalizeSocialUrl() adds the scheme on write.
+  facebook_url: optionalSocialUrl(300),
+  instagram_url: optionalSocialUrl(300),
+  twitter_url: optionalSocialUrl(300),
   linkedin_url: optionalSocialUrl(300),
+  youtube_url: optionalSocialUrl(300),
+  tiktok_url: optionalSocialUrl(300),
 })
 
 /* ── Dashboard: gallery ─────────────────────────────────────────────────

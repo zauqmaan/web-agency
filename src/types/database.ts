@@ -105,7 +105,14 @@ export interface Team {
   bio: string | null
   image_url: string | null
   email: string | null
+  // Same six columns as Business, deliberately named identically so
+  // SOCIAL_FIELDS can index either row — see components/ui/SocialIcon.tsx.
+  facebook_url: string | null
+  instagram_url: string | null
+  twitter_url: string | null
   linkedin_url: string | null
+  youtube_url: string | null
+  tiktok_url: string | null
   sort_order: number | null
   created_at: string | null
 }
@@ -118,6 +125,45 @@ export interface GalleryItem {
   category: string | null
   sort_order: number | null
   created_at: string | null
+}
+
+/** Shape of projects.images (JSONB). alt is required, not optional — every
+ *  image needs real alt text (CLAUDE.md §6), and the form enforces it. */
+export interface ProjectImage {
+  url: string
+  alt: string
+}
+
+/**
+ * One portfolio project. Distinct from GalleryItem: a gallery row is a single
+ * image, a project is a piece of work with its own detail page.
+ *
+ * `service_ids` holds ids into `services` rather than a join table — see
+ * migration 0006 for why, and note the consequence: an id can outlive the
+ * service it points at, so consumers resolve against the live list and drop
+ * anything missing rather than assuming every id still resolves.
+ */
+export interface Project {
+  id: string
+  business_id: string | null
+  title: string
+  slug: string
+  category: string | null
+  client_name: string | null
+  location: string | null
+  /** DATE column — 'YYYY-MM-DD', no time component. */
+  completed_on: string | null
+  description: string | null
+  long_description: string | null
+  cover_image_url: string | null
+  cover_image_alt: string | null
+  images: ProjectImage[] | null
+  service_ids: string[] | null
+  project_url: string | null
+  is_published: boolean | null
+  sort_order: number | null
+  created_at: string | null
+  updated_at: string | null
 }
 
 export interface FormSubmission {

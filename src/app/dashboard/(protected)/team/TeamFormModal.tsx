@@ -46,7 +46,12 @@ export default function TeamFormModal({
       bio: member?.bio ?? '',
       image_url: member?.image_url ?? '',
       email: member?.email ?? '',
+      facebook_url: member?.facebook_url ?? '',
+      instagram_url: member?.instagram_url ?? '',
+      twitter_url: member?.twitter_url ?? '',
       linkedin_url: member?.linkedin_url ?? '',
+      youtube_url: member?.youtube_url ?? '',
+      tiktok_url: member?.tiktok_url ?? '',
     },
   })
 
@@ -94,15 +99,47 @@ export default function TeamFormModal({
 
         <Textarea label="Bio" rows={4} error={errors.bio?.message} {...register('bio')} />
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input label="Email" type="email" error={errors.email?.message} {...register('email')} />
-          <Input
-            label="LinkedIn"
-            placeholder="https://linkedin.com/in/…"
-            error={errors.linkedin_url?.message}
-            {...register('linkedin_url')}
-          />
-        </div>
+        <Input label="Email" type="email" error={errors.email?.message} {...register('email')} />
+
+        {/* Same six networks and the same two-column layout as the business
+            Social links section in SettingsForm — the two editors doing the
+            same job should not look like different features. Every field is
+            optional; TeamGrid renders an icon only for the ones filled in. */}
+        <fieldset className="flex flex-col gap-4">
+          <legend className="text-sm font-medium text-slate-900">Social links</legend>
+          <p className="text-sm text-slate-500">
+            Optional. A bare domain is fine — &ldquo;instagram.com/name&rdquo; is saved as a full
+            link.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Facebook"
+              error={errors.facebook_url?.message}
+              {...register('facebook_url')}
+            />
+            <Input
+              label="Instagram"
+              error={errors.instagram_url?.message}
+              {...register('instagram_url')}
+            />
+            <Input
+              label="Twitter / X"
+              error={errors.twitter_url?.message}
+              {...register('twitter_url')}
+            />
+            <Input
+              label="LinkedIn"
+              error={errors.linkedin_url?.message}
+              {...register('linkedin_url')}
+            />
+            <Input
+              label="YouTube"
+              error={errors.youtube_url?.message}
+              {...register('youtube_url')}
+            />
+            <Input label="TikTok" error={errors.tiktok_url?.message} {...register('tiktok_url')} />
+          </div>
+        </fieldset>
 
         <Controller
           control={control}

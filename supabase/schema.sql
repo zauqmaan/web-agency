@@ -110,7 +110,14 @@ CREATE TABLE team (
   bio TEXT,
   image_url TEXT,
   email TEXT,
+  -- Same six networks as the business row, same column names — see
+  -- SOCIAL_FIELDS in src/components/ui/SocialIcon.tsx, which indexes both.
+  facebook_url TEXT,
+  instagram_url TEXT,
+  twitter_url TEXT,
   linkedin_url TEXT,
+  youtube_url TEXT,
+  tiktok_url TEXT,
   sort_order INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -125,6 +132,35 @@ CREATE TABLE gallery (
   category TEXT,
   sort_order INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+-- ============ PROJECTS ============
+-- Distinct from `gallery`: a gallery row is one image, a project is one piece
+-- of work with its own /projects/[slug] detail page. See migration
+-- 0006_add_projects.sql for why images and service_ids are JSONB rather than
+-- child tables.
+CREATE TABLE projects (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  business_id UUID REFERENCES business(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  category TEXT,
+  client_name TEXT,
+  location TEXT,
+  completed_on DATE,                               -- no time-of-day to store
+  description TEXT,                                -- card summary
+  long_description TEXT,                           -- detail page body
+  cover_image_url TEXT,
+  cover_image_alt TEXT,
+  images JSONB,                                    -- [{ url, alt }]
+  service_ids JSONB,                               -- ["uuid", ...] into services
+  project_url TEXT,
+  is_published BOOLEAN DEFAULT TRUE,
+  sort_order INTEGER DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  UNIQUE (business_id, slug)
 );
 
 
@@ -272,6 +308,7 @@ CREATE INDEX idx_posts_business         ON posts(business_id, published_at DESC)
 CREATE INDEX idx_testimonials_business  ON testimonials(business_id, sort_order);
 CREATE INDEX idx_team_business          ON team(business_id, sort_order);
 CREATE INDEX idx_gallery_business       ON gallery(business_id, sort_order);
+CREATE INDEX idx_projects_business      ON projects(business_id, sort_order);
 CREATE INDEX idx_faqs_business          ON faqs(business_id, sort_order);
 CREATE INDEX idx_before_afters_business ON before_afters(business_id, sort_order);
 CREATE INDEX idx_submissions_business   ON form_submissions(business_id, created_at DESC);

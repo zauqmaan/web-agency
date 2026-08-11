@@ -17,6 +17,7 @@ import type {
   SeoSettings,
   FormSubmission,
   Post,
+  Project,
 } from '@/types/database'
 
 /**
@@ -325,6 +326,61 @@ export async function getPublishedPostsForSitemap(): Promise<
   }
 }
 
+/* ── Public project reads ──────────────────────────────────────────────
+ * Same cookie-less/RLS-scoped/never-throws shape as the service and post
+ * reads above: only is_published rows are visible under the anon key, so a
+ * draft project can't leak onto the live site even for a logged-in editor. */
+
+/** Published project slugs, for generateStaticParams on /projects/[slug]. */
+export async function getPublishedProjectSlugs(): Promise<string[]> {
+  const supabase = createPublicClient()
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('projects')
+      .select('slug')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getPublishedProjectSlugs] query failed:', error.message)
+      return []
+    }
+
+    return (data ?? []).map((row: { slug: string }) => row.slug)
+  } catch (err) {
+    console.error('[getPublishedProjectSlugs] threw:', err)
+    return []
+  }
+}
+
+/** Published project slugs plus their last-updated timestamp, for sitemap.ts.
+ *  Separate from getPublishedProjectSlugs for the same reason the service pair
+ *  is separate — generateStaticParams depends on that one returning string[]. */
+export async function getPublishedProjectsForSitemap(): Promise<
+  { slug: string; updated_at: string | null }[]
+> {
+  const supabase = createPublicClient()
+  if (!supabase) return []
+
+  try {
+    const { data, error } = await supabase
+      .from('projects')
+      .select('slug, updated_at')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getPublishedProjectsForSitemap] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getPublishedProjectsForSitemap] threw:', err)
+    return []
+  }
+}
+
 /**
  * Published service slugs, for generateStaticParams on /services/[slug].
  *
@@ -411,6 +467,34 @@ export async function getAllServices(): Promise<Service[]> {
     return data ?? []
   } catch (err) {
     console.error('[getAllServices] threw:', err)
+    return []
+  }
+}
+
+/**
+ * Every project for the dashboard list, drafts included. Authenticated
+ * (cookie-aware) client; the caller is always a protected dashboard route.
+ *
+ * Never throws: a failed query resolves to [], and the dashboard renders its
+ * empty-list state rather than crashing the page.
+ */
+export async function getAllProjects(): Promise<Project[]> {
+  const supabase = await createClient()
+
+  try {
+    const { data, error } = await supabase
+      .from('projects')
+      .select('*')
+      .order('sort_order', { ascending: true })
+
+    if (error) {
+      console.error('[getAllProjects] query failed:', error.message)
+      return []
+    }
+
+    return data ?? []
+  } catch (err) {
+    console.error('[getAllProjects] threw:', err)
     return []
   }
 }
@@ -637,6 +721,7 @@ function emptySiteData(): SiteData {
     before_afters: [],
     stats: [],
     process_steps: [],
+    projects: [],
     features: [],
   }
 }
@@ -682,6 +767,7 @@ export async function getBusinessData(): Promise<SiteData> {
     before_afters,
     stats,
     process_steps,
+    projects,
     features,
   ] =
     await Promise.all([
@@ -721,6 +807,10 @@ export async function getBusinessData(): Promise<SiteData> {
         supabase.from('process_steps').select('*').order('sort_order', bySortOrder),
         'process_steps'
       ),
+      safeList<Project>(
+        supabase.from('projects').select('*').order('sort_order', bySortOrder),
+        'projects'
+      ),
       safeList<Feature>(
         supabase.from('features').select('*').order('sort_order', bySortOrder),
         'features'
@@ -737,6 +827,7 @@ export async function getBusinessData(): Promise<SiteData> {
     before_afters,
     stats,
     process_steps,
+    projects,
     features,
   }
 }

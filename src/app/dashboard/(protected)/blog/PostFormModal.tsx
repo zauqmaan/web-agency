@@ -7,9 +7,10 @@
 // existing post starts with the slug already locked — its slug is already
 // meaningful (URLs, SEO) and must not shift because the title changed.
 //
-// The body is markdown in a plain textarea, with a Write/Preview toggle that
-// renders through the same renderMarkdown() the public blog page will use, so
-// the preview can't drift from the real output.
+// The body is a rich-text document edited through RichTextEditor and stored as
+// JSON — see the note at the top of src/lib/richtext.ts for why a tree rather
+// than HTML. Posts written before the editor existed hold markdown in the same
+// column and are converted when opened here.
 import { useMemo, useState } from 'react'
 import { useForm, useWatch, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -17,14 +18,14 @@ import type { z } from 'zod'
 import Modal from '@/components/ui/Modal'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
+import Select from '@/components/ui/Select'
 import Button from '@/components/ui/Button'
 import SuggestField from '@/components/ui/SuggestField'
 import ImageUpload from '@/components/dashboard/ImageUpload'
+import RichTextEditor from '@/components/dashboard/RichTextEditor'
 import { createPost, updatePost } from '@/lib/actions/posts'
 import { buildPostSchema } from '@/lib/validation'
-import { renderMarkdown } from '@/lib/markdown'
-import { PROSE_STRUCTURE, PROSE_ADMIN_COLORS } from '@/lib/prose'
-import { slugify, cn } from '@/lib/utils'
+import { slugify } from '@/lib/utils'
 import type { Post } from '@/types/database'
 
 type PostFormValues = z.infer<ReturnType<typeof buildPostSchema>>
@@ -37,37 +38,6 @@ function toDateInputValue(value: string | null): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   return date.toISOString().slice(0, 10)
-}
-
-/**
- * Rendered markdown. Safe for dangerouslySetInnerHTML because renderMarkdown()
- * escapes the source before emitting any tags — see the security invariant in
- * lib/markdown.ts.
- *
- * Shares PROSE_STRUCTURE with the public post body so the preview can't drift
- * from the real layout, but keeps the neutral admin palette (see lib/prose.ts).
- */
-function MarkdownPreview({ source }: { source: string }) {
-  const html = useMemo(() => renderMarkdown(source), [source])
-
-  if (!html) {
-    return (
-      <p className="rounded-md border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
-        Nothing to preview yet.
-      </p>
-    )
-  }
-
-  return (
-    <div
-      className={cn(
-        'max-h-[24rem] min-h-[12rem] overflow-y-auto rounded-md border border-slate-200 p-4 text-sm',
-        PROSE_STRUCTURE,
-        PROSE_ADMIN_COLORS
-      )}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
-  )
 }
 
 export default function PostFormModal({
@@ -115,12 +85,10 @@ export default function PostFormModal({
 
   const [banner, setBanner] = useState<string | null>(null)
   const [slugLocked, setSlugLocked] = useState(isEditing)
-  const [showPreview, setShowPreview] = useState(false)
 
-  // useWatch rather than the form's watch(): it subscribes to just these two
-  // fields instead of re-rendering the whole form on every keystroke, and it's
-  // the API React Compiler can actually memoize.
-  const contentValue = useWatch({ control, name: 'content' })
+  // useWatch rather than the form's watch(): it subscribes to just this field
+  // instead of re-rendering the whole form on every keystroke, and it's the
+  // API React Compiler can actually memoize.
   const coverAlt = useWatch({ control, name: 'cover_image_alt' })
 
   const onSubmit = handleSubmit(async (values) => {
@@ -171,54 +139,21 @@ export default function PostFormModal({
           {...register('excerpt')}
         />
 
+        {/* No Write/Preview toggle any more: the editor *is* the preview.
+            Formatting is applied live, so there is nothing to switch to. */}
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-slate-700">Content</span>
-            <div
-              role="group"
-              aria-label="Content editor mode"
-              className="flex overflow-hidden rounded-md border border-slate-200"
-            >
-              <button
-                type="button"
-                onClick={() => setShowPreview(false)}
-                aria-pressed={!showPreview}
-                className={cn(
-                  'px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-500',
-                  showPreview ? 'bg-white text-slate-600 hover:bg-slate-50' : 'bg-slate-800 text-white'
-                )}
-              >
-                Write
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowPreview(true)}
-                aria-pressed={showPreview}
-                className={cn(
-                  'px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-500',
-                  showPreview ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
-                )}
-              >
-                Preview
-              </button>
-            </div>
-          </div>
-
-          {/* The textarea stays mounted and is only visually hidden: unmounting
-              it would drop the cursor position and scroll offset every time
-              someone peeks at the preview mid-sentence. */}
-          <div className={showPreview ? 'hidden' : undefined}>
-            <Textarea
-              rows={14}
-              aria-label="Content"
-              helpText="Markdown: # heading, **bold**, *italic*, [link](url), - list, > quote, `code`."
-              error={errors.content?.message}
-              className="font-mono text-sm"
-              {...register('content')}
-            />
-          </div>
-
-          {showPreview ? <MarkdownPreview source={contentValue ?? ''} /> : null}
+          <span className="text-sm font-medium text-slate-700">Content</span>
+          <Controller
+            control={control}
+            name="content"
+            render={({ field }) => (
+              <RichTextEditor
+                value={field.value ?? ''}
+                onChange={field.onChange}
+                error={errors.content?.message}
+              />
+            )}
+          />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -250,6 +185,28 @@ export default function PostFormModal({
             helpText="Leave blank to use today's date when you publish."
             error={errors.published_at?.message}
             {...register('published_at')}
+          />
+          {/* Was a lone "Published" checkbox at the foot of the modal, under the
+              collapsed SEO block — nobody found it, and "leave Published
+              unticked" is a roundabout way to say "keep this a draft". Two named
+              states, up here with the other post metadata, say it directly.
+              The column is still the same boolean. */}
+          <Controller
+            control={control}
+            name="is_published"
+            render={({ field }) => (
+              <Select
+                label="Status"
+                helpText="Drafts are saved but never appear on the public blog."
+                options={[
+                  { value: 'draft', label: 'Draft' },
+                  { value: 'published', label: 'Published' },
+                ]}
+                value={field.value ? 'published' : 'draft'}
+                onChange={(e) => field.onChange(e.target.value === 'published')}
+                error={errors.is_published?.message}
+              />
+            )}
           />
         </div>
 
@@ -307,15 +264,6 @@ export default function PostFormModal({
             />
           </div>
         </details>
-
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            className="size-4 rounded border-slate-300"
-            {...register('is_published')}
-          />
-          Published
-        </label>
 
         {banner ? (
           <p role="alert" className="text-sm text-red-600">

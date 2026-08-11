@@ -9,12 +9,13 @@ import type {
   Stat,
   ProcessStep,
   Feature,
+  Project,
 } from './database'
 
 export type SectionType =
   | 'hero' | 'about' | 'services' | 'testimonials' | 'gallery' | 'team'
   | 'cta' | 'map' | 'faq' | 'stats' | 'pricing' | 'process' | 'before-after'
-  | 'features' | 'contact'
+  | 'features' | 'contact' | 'projects'
 
 export interface BrandColors {
   primary: string
@@ -66,6 +67,7 @@ export interface SiteData {
   before_afters: BeforeAfter[]
   stats: Stat[]
   process_steps: ProcessStep[]
+  projects: Project[]
   features: Feature[]
 }
 

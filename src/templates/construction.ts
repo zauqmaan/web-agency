@@ -16,14 +16,16 @@ export const constructionTemplate: TemplateConfig = {
   fonts: { heading: 'Archivo', body: 'Archivo' },
   // No 'booking' — quotes come through the contact form only
   // (forms.booking.enabled below), so the /booking route stays 404.
-  pages: ['home', 'about', 'services', 'gallery', 'contact','blog'],
+  pages: ['home', 'about', 'services', 'gallery', 'projects', 'contact', 'blog'],
   homeSections: [
     { type: 'hero',         variant: 'full-image-overlay' },
     { type: 'stats',        variant: 'default', label: 'Built On Results' },
+    { type: 'faq',        variant: 'default', label: 'Common Question' },
     { type: 'services',     variant: 'cards', label: 'Our Services' },
     { type: 'process',      variant: 'default', label: 'Our Process' },
-    { type: 'gallery',      variant: 'masonry', label: 'Our Projects' },
+    { type: 'gallery',      variant: 'masonry', label: 'Gallery' },
     { type: 'before-after', variant: 'slider', label: 'Before & After' },
+    { type: 'projects',     variant: 'featured', label: 'Our Projects' },
     { type: 'testimonials', variant: 'slider', label: 'What Our Clients Say' },
     { type: 'cta',          variant: 'quote' },
   ],
@@ -35,13 +37,20 @@ export const constructionTemplate: TemplateConfig = {
     { label: 'Home', href: '/' },
     { label: 'About', href: '/about' },
     { label: 'Services', href: '/services' },
-    { label: 'Our Projects', href: '/gallery' },
+    // Gallery and Projects are different things and must not share a name:
+    // Gallery is a wall of photos, Projects are individual jobs with their own
+    // detail pages. Before Projects existed, Gallery borrowed the "Our
+    // Projects" wording; it hands the name back here.
+    { label: 'Our Projects', href: '/projects' },
+    { label: 'Gallery', href: '/gallery' },
     // Blog is opt-in per client — uncomment this together with 'blog' in
     // `pages` above to enable /blog and /blog/[slug].
     { label: 'Blog', href: '/blog' },
     { label: 'Get a Free Quote', href: '/contact', highlight: true },
   ],
-  editableSections: ['business_info', 'services', 'testimonials', 'gallery', 'before_afters', 'seo'],
+  editableSections: [
+    'business_info', 'services', 'testimonials', 'gallery', 'projects', 'before_afters', 'seo',
+  ],
   forms: {
     // project_type reuses the services select (FieldControl in
     // formSupport.tsx) — this template's "services" are its project types,
@@ -56,5 +65,5 @@ export const constructionTemplate: TemplateConfig = {
     keywords: ['general contractor', 'construction company', 'remodeling'],
   },
   images: {},
-  labels: { gallery: 'Our Projects' },
+  labels: { gallery: 'Gallery', projects: 'Our Projects' },
 }

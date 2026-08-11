@@ -21,6 +21,7 @@ ALTER TABLE services          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE testimonials      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE team              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE gallery           ENABLE ROW LEVEL SECURITY;
+ALTER TABLE projects          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE faqs              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE before_afters     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE stats             ENABLE ROW LEVEL SECURITY;
@@ -72,6 +73,9 @@ CREATE POLICY "public read seo_settings" ON seo_settings
 CREATE POLICY "public read pages" ON pages
   FOR SELECT USING (is_published = true);
 
+CREATE POLICY "public read projects" ON projects
+  FOR SELECT USING (is_published = true);
+
 CREATE POLICY "public read posts" ON posts
   FOR SELECT USING (is_published = true);
 
@@ -107,6 +111,9 @@ CREATE POLICY "auth all testimonials" ON testimonials FOR ALL
   USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 CREATE POLICY "auth all team" ON team FOR ALL
+  USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+
+CREATE POLICY "auth all projects" ON projects FOR ALL
   USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 CREATE POLICY "auth all gallery" ON gallery FOR ALL

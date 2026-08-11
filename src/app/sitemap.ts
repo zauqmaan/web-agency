@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import {
   getBusinessProfile,
   getPublishedPostsForSitemap,
+  getPublishedProjectsForSitemap,
   getPublishedServicesForSitemap,
 } from '@/lib/supabase/server'
 import { getActiveTemplate, isPageEnabled } from '@/templates'
@@ -9,7 +10,15 @@ import { getActiveTemplate, isPageEnabled } from '@/templates'
 /** Static page routes that are gated by the active template's `pages` array —
  *  privacy/terms are deliberately excluded here since they're never gated
  *  (see privacy/page.tsx). */
-const STATIC_PAGES = ['about', 'services', 'gallery', 'contact', 'booking', 'blog'] as const
+const STATIC_PAGES = [
+  'about',
+  'services',
+  'gallery',
+  'projects',
+  'contact',
+  'booking',
+  'blog',
+] as const
 
 /**
  * sitemap.xml is a standalone XML route, not part of the page Metadata /
@@ -22,11 +31,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Blog is opt-in and off by default, so skip the posts query entirely when
   // this template has no /blog — its URLs would be filtered out below anyway.
   const blogEnabled = isPageEnabled(template, 'blog')
+  // Same reasoning as blog: Projects is opt-in per template, so a deployment
+  // without it skips the query rather than fetching rows only to filter them
+  // out below.
+  const projectsEnabled = isPageEnabled(template, 'projects')
 
-  const [business, services, posts] = await Promise.all([
+  const [business, services, posts, projects] = await Promise.all([
     getBusinessProfile(),
     getPublishedServicesForSitemap(),
     blogEnabled ? getPublishedPostsForSitemap() : Promise.resolve([]),
+    projectsEnabled ? getPublishedProjectsForSitemap() : Promise.resolve([]),
   ])
 
   const lastModified = business?.updated_at ? new Date(business.updated_at) : new Date()
@@ -48,6 +62,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       entries.push({
         url: `${base}/services/${service.slug}`,
         lastModified: service.updated_at ? new Date(service.updated_at) : lastModified,
+      })
+    }
+  }
+
+  // Same gating as services above.
+  if (projectsEnabled) {
+    for (const project of projects) {
+      entries.push({
+        url: `${base}/projects/${project.slug}`,
+        lastModified: project.updated_at ? new Date(project.updated_at) : lastModified,
       })
     }
   }

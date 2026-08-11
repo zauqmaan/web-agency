@@ -189,6 +189,9 @@ function siteData(
     gallery,
     faqs,
     before_afters: beforeAfters,
+    // Projects aren't exercised by this gallery — the module has its own
+    // dashboard preview — so the shape is satisfied with an empty list.
+    projects: [],
     stats,
     process_steps: processSteps,
     features,
@@ -350,7 +353,14 @@ const demoTeam: Team[] = [
     bio: 'Trained in Bologna, back home since 2011. Runs the pass six nights a week.',
     image_url: '/images/placeholders/logo.png',
     email: 'giulia@bellacucina.example',
+    // Several networks at once, to check the contact row wraps rather than
+    // overflowing the card.
+    facebook_url: 'https://facebook.com/example',
+    instagram_url: 'https://instagram.com/example',
+    twitter_url: null,
     linkedin_url: 'https://linkedin.com/in/example',
+    youtube_url: null,
+    tiktok_url: 'https://tiktok.com/@example',
     sort_order: 0,
     created_at: null,
   },
@@ -362,7 +372,13 @@ const demoTeam: Team[] = [
     bio: null,
     image_url: null,
     email: 'marco@bellacucina.example',
+    // One network only — the common case.
+    facebook_url: null,
+    instagram_url: 'https://instagram.com/example',
+    twitter_url: null,
     linkedin_url: null,
+    youtube_url: null,
+    tiktok_url: null,
     sort_order: 1,
     created_at: null,
   },
@@ -374,7 +390,13 @@ const demoTeam: Team[] = [
     bio: 'Everything sweet that leaves this kitchen.',
     image_url: null,
     email: null,
+    // No email and no socials — the card must render with no contact row.
+    facebook_url: null,
+    instagram_url: null,
+    twitter_url: null,
     linkedin_url: null,
+    youtube_url: null,
+    tiktok_url: null,
     sort_order: 2,
     created_at: null,
   },

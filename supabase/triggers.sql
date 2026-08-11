@@ -31,3 +31,6 @@ CREATE TRIGGER trg_pages_updated BEFORE UPDATE ON pages
 
 CREATE TRIGGER trg_posts_updated BEFORE UPDATE ON posts
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER trg_projects_updated BEFORE UPDATE ON projects
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();

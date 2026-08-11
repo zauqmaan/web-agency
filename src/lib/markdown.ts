@@ -28,7 +28,7 @@
 /** Schemes a [link](…) may point at. Anything else (javascript:, data:, …)
  *  renders as plain text, so a hostile href can't be produced even by an
  *  authenticated author. */
-function isSafeHref(href: string): boolean {
+export function isSafeHref(href: string): boolean {
   if (href.startsWith('/') && !href.startsWith('//')) return true
   if (href.startsWith('#')) return true
   return /^(https?:\/\/|mailto:)/i.test(href)

@@ -27,6 +27,10 @@ import type { SectionProps, SectionType } from '@/types/template'
 const BeforeAfter = dynamic(() => import('@/components/sections/BeforeAfter'))
 const Gallery = dynamic(() => import('@/components/sections/Gallery'))
 const TestimonialsSlider = dynamic(() => import('@/components/sections/TestimonialsSlider'))
+// Not for bundle weight — ProjectsGrid is a plain Server Component — but
+// because only some templates enable Projects at all, and a deployment that
+// doesn't should not pay to resolve it.
+const ProjectsGrid = dynamic(() => import('@/components/sections/ProjectsGrid'))
 
 /**
  * The dynamic renderer (ROADMAP §5). Each SectionType maps to exactly one shared
@@ -50,6 +54,7 @@ const sectionComponents: Record<SectionType, ComponentType<SectionProps>> = {
   'before-after': BeforeAfter,
   features: FeaturesList,
   contact: ContactForm,
+  projects: ProjectsGrid,
 }
 
 export async function generateMetadata(): Promise<Metadata> {

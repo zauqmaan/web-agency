@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import { Mail } from 'lucide-react'
 import Card from '@/components/ui/Card'
+import SocialIcon, { SOCIAL_FIELDS } from '@/components/ui/SocialIcon'
 import type { Team } from '@/types/database'
 import type { SectionProps } from '@/types/template'
 
@@ -9,20 +10,18 @@ import type { SectionProps } from '@/types/template'
  * interactive.
  */
 
-/* lucide-react v1 removed every brand icon — importing { Linkedin } from it
- * yields undefined and renders nothing. Same inline path Footer.tsx uses. */
-const LINKEDIN_PATH =
-  'M6.9 8.5v12H3V8.5zM4.9 2.5a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6M21 13.7v6.8h-3.9v-6.3c0-1.6-.6-2.6-2-2.6-1.1 0-1.7.7-2 1.4-.1.3-.1.6-.1 1v6.5H9.2s.05-10.9 0-12h3.9v1.7a3.9 3.9 0 0 1 3.5-1.9c2.5 0 4.4 1.7 4.4 5.4'
-
-function LinkedinIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-4">
-      <path d={LINKEDIN_PATH} />
-    </svg>
-  )
-}
+/** Shared by the email link and every social link, so the contact row stays
+ *  one consistent set of icon buttons. */
+const CONTACT_LINK_CLASSES =
+  'inline-flex size-9 items-center justify-center rounded-md text-text/60 transition hover:bg-text/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 
 function TeamMember({ member }: { member: Team }) {
+  // Only the networks this member actually filled in. A member with none gets
+  // no icon row at all rather than a row of dead links (CLAUDE.md §6).
+  const socials = SOCIAL_FIELDS.map((field) => ({ ...field, url: member[field.column] })).filter(
+    (field) => field.url && field.url.trim() !== ''
+  )
+
   return (
     <Card as="li" variant="bordered" padding="none" className="flex flex-col overflow-hidden">
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-text/5">
@@ -56,34 +55,35 @@ function TeamMember({ member }: { member: Team }) {
           <p className="mt-3 text-sm text-pretty text-text/70">{member.bio}</p>
         ) : null}
 
-        {member.email || member.linkedin_url ? (
+        {member.email || socials.length > 0 ? (
           // mt-auto pins the contact row to the bottom so cards with differing
-          // bio lengths still line up.
-          <ul className="mt-auto flex items-center gap-1 pt-4">
+          // bio lengths still line up. flex-wrap because a member with an email
+          // and all six networks overflows one card's width.
+          <ul className="mt-auto flex flex-wrap items-center gap-1 pt-4">
             {member.email ? (
               <li>
                 <a
                   href={`mailto:${member.email}`}
                   aria-label={`Email ${member.name}`}
-                  className="inline-flex size-9 items-center justify-center rounded-md text-text/60 transition hover:bg-text/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className={CONTACT_LINK_CLASSES}
                 >
                   <Mail aria-hidden="true" className="size-4" />
                 </a>
               </li>
             ) : null}
-            {member.linkedin_url ? (
-              <li>
+            {socials.map((social) => (
+              <li key={social.key}>
                 <a
-                  href={member.linkedin_url}
+                  href={social.url ?? undefined}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${member.name} on LinkedIn`}
-                  className="inline-flex size-9 items-center justify-center rounded-md text-text/60 transition hover:bg-text/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  aria-label={`${member.name} on ${social.label}`}
+                  className={CONTACT_LINK_CLASSES}
                 >
-                  <LinkedinIcon />
+                  <SocialIcon name={social.key} className="size-4" />
                 </a>
               </li>
-            ) : null}
+            ))}
           </ul>
         ) : null}
       </div>
